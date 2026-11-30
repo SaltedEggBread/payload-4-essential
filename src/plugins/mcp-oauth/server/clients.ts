@@ -7,7 +7,8 @@ import { type ClientMetadata } from './clientMetadata'
 import { randomToken, safeEqual, sha256 } from './crypto'
 
 /** Client IDs that are URLs point at a client ID metadata document (ChatGPT does this) */
-export const isMetadataDocumentClientId = (clientId: string): boolean => clientId.startsWith('https://')
+export const isMetadataDocumentClientId = (clientId: string): boolean =>
+  clientId.startsWith('https://')
 
 export const getClientRedirectUris = (client: OauthClient): string[] =>
   Array.isArray(client.redirectUris)
@@ -53,7 +54,9 @@ export const resolveClient = async ({
   const existing = await findClientByClientId(payload, clientId)
 
   if (!isMetadataDocumentClientId(clientId)) {
-    return existing ? { ok: true, client: existing } : { ok: false, description: 'Unknown client_id' }
+    return existing
+      ? { ok: true, client: existing }
+      : { ok: false, description: 'Unknown client_id' }
   }
 
   const stillFresh = existing?.metadataExpiresAt
@@ -149,7 +152,11 @@ export const authenticateClient = async ({
 }): Promise<ClientAuthentication> => {
   const authorization = req.headers.get('authorization')
   const usedBasicAuth = Boolean(authorization && /^basic\s/i.test(authorization))
-  const fail = (description: string): ClientAuthentication => ({ ok: false, description, usedBasicAuth })
+  const fail = (description: string): ClientAuthentication => ({
+    ok: false,
+    description,
+    usedBasicAuth,
+  })
 
   let basicId: string | undefined
   let basicSecret: string | undefined

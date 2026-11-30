@@ -93,7 +93,13 @@ export const buildOAuthCollections = (userSlug: CollectionSlug): CollectionConfi
     ...bookkeeping,
     fields: [
       { name: 'codeHash', type: 'text', required: true, unique: true, index: true },
-      { name: 'client', type: 'relationship', relationTo: 'oauth-clients', required: true, index: true },
+      {
+        name: 'client',
+        type: 'relationship',
+        relationTo: 'oauth-clients',
+        required: true,
+        index: true,
+      },
       { name: 'user', type: 'relationship', relationTo: userSlug, required: true, index: true },
       // Set when the code is exchanged, so a replayed code can revoke what it produced
       { name: 'grant', type: 'relationship', relationTo: 'oauth-grants' },
@@ -113,7 +119,13 @@ export const buildOAuthCollections = (userSlug: CollectionSlug): CollectionConfi
     slug: 'oauth-grants',
     ...bookkeeping,
     fields: [
-      { name: 'client', type: 'relationship', relationTo: 'oauth-clients', required: true, index: true },
+      {
+        name: 'client',
+        type: 'relationship',
+        relationTo: 'oauth-clients',
+        required: true,
+        index: true,
+      },
       { name: 'user', type: 'relationship', relationTo: userSlug, required: true, index: true },
       { name: 'resource', type: 'text', required: true },
       { name: 'scope', type: 'text' },
@@ -129,7 +141,13 @@ export const buildOAuthCollections = (userSlug: CollectionSlug): CollectionConfi
     fields: [
       { name: 'type', type: 'select', required: true, index: true, options: ['access', 'refresh'] },
       { name: 'tokenHash', type: 'text', required: true, unique: true, index: true },
-      { name: 'grant', type: 'relationship', relationTo: 'oauth-grants', required: true, index: true },
+      {
+        name: 'grant',
+        type: 'relationship',
+        relationTo: 'oauth-grants',
+        required: true,
+        index: true,
+      },
       { name: 'client', type: 'relationship', relationTo: 'oauth-clients', required: true },
       { name: 'user', type: 'relationship', relationTo: userSlug, required: true },
       { name: 'resource', type: 'text', required: true },

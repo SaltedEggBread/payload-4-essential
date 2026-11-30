@@ -84,16 +84,16 @@ The service's Railway settings (build and start commands, health check, restart 
 
 ### Environment variables
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | PostgreSQL connection string. On Railway: `${{Postgres.DATABASE_URL}}` |
-| `PAYLOAD_SECRET` | yes | Long random string used to sign auth tokens |
-| `NEXT_PUBLIC_SERVER_URL` | yes | Public URL without trailing slash. On Railway: `https://${{RAILWAY_PUBLIC_DOMAIN}}` |
-| `PORT` | on Railway | `3000`. Must match the port the public domain targets, or Railway answers every request with "Application failed to respond" |
-| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | no | S3-compatible storage for uploads. On Railway, reference the bucket: `${{storage-bucket.BUCKET}}`, `${{storage-bucket.ENDPOINT}}` and so on. Set `S3_FORCE_PATH_STYLE=true` for MinIO |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | no | SMTP for outgoing email |
-| `CRON_SECRET` | no | Lets an external cron call `/api/payload-jobs/run` |
-| `DISABLE_JOBS_AUTORUN` | no | Set to `true` to stop the in-process job runner |
+| Variable                                                                                    | Required   | Description                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                              | yes        | PostgreSQL connection string. On Railway: `${{Postgres.DATABASE_URL}}`                                                                                                                |
+| `PAYLOAD_SECRET`                                                                            | yes        | Long random string used to sign auth tokens                                                                                                                                           |
+| `NEXT_PUBLIC_SERVER_URL`                                                                    | yes        | Public URL without trailing slash. On Railway: `https://${{RAILWAY_PUBLIC_DOMAIN}}`                                                                                                   |
+| `PORT`                                                                                      | on Railway | `3000`. Must match the port the public domain targets, or Railway answers every request with "Application failed to respond"                                                          |
+| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`         | no         | S3-compatible storage for uploads. On Railway, reference the bucket: `${{storage-bucket.BUCKET}}`, `${{storage-bucket.ENDPOINT}}` and so on. Set `S3_FORCE_PATH_STYLE=true` for MinIO |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | no         | SMTP for outgoing email                                                                                                                                                               |
+| `CRON_SECRET`                                                                               | no         | Lets an external cron call `/api/payload-jobs/run`                                                                                                                                    |
+| `DISABLE_JOBS_AUTORUN`                                                                      | no         | Set to `true` to stop the in-process job runner                                                                                                                                       |
 
 See [.env.example](.env.example) for a local starting point.
 

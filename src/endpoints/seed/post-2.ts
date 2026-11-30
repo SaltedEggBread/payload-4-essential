@@ -1,7 +1,20 @@
 import type { Media } from '@/payload-types'
 
 import type { PostContent } from './types'
-import { a, banner, bullet, BOLD, CODE, code, demoDisclaimer, h, media, p, root, t } from './lexical'
+import {
+  a,
+  banner,
+  bullet,
+  BOLD,
+  CODE,
+  code,
+  demoDisclaimer,
+  h,
+  media,
+  p,
+  root,
+  t,
+} from './lexical'
 
 const repoURL = 'https://github.com/rpuls/payload-4-boilerplate'
 
@@ -16,7 +29,10 @@ export const post2 = ({
   title: 'Getting Started with the Payload 4 Template',
   heroImage: heroImage.id,
   content: root([
-    h('h2', 'From one click on Railway to a running site with an admin panel, demo content and AI access.'),
+    h(
+      'h2',
+      'From one click on Railway to a running site with an admin panel, demo content and AI access.',
+    ),
     demoDisclaimer(),
     p(
       t(
@@ -42,7 +58,11 @@ export const post2 = ({
       'Optional: SMTP',
       'set SMTP_HOST and friends to send real emails such as password resets; without it, emails are written to the server log',
     ),
-    p(t('Database migrations run automatically when the app starts, so there is nothing to run by hand.')),
+    p(
+      t(
+        'Database migrations run automatically when the app starts, so there is nothing to run by hand.',
+      ),
+    ),
 
     h('h2', '2. Create your admin account'),
     p(

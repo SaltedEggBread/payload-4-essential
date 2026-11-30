@@ -158,7 +158,9 @@ test.beforeAll(async ({ browser, playwright }) => {
   adminApi = await signInAdmin(playwright)
   mariaId = await ensureMaria()
   mariaPage = await newPage(browser)
-  adminPage = await (await browser.newContext({ storageState: await adminApi.storageState() })).newPage()
+  adminPage = await (
+    await browser.newContext({ storageState: await adminApi.storageState() })
+  ).newPage()
 })
 
 test.afterAll(async () => {
@@ -172,17 +174,25 @@ test('an anonymous MCP request is challenged and points at the discovery documen
   expect(response.status()).toBe(401)
 
   const challenge = parseChallenge(response.headers()['www-authenticate'])
-  expect(challenge.resource_metadata).toBe(`${baseURL}/.well-known/oauth-protected-resource/api/mcp`)
+  expect(challenge.resource_metadata).toBe(
+    `${baseURL}/.well-known/oauth-protected-resource/api/mcp`,
+  )
   // No credentials were sent, so no error code either (RFC 6750 §3.1)
   expect(challenge.error).toBeUndefined()
 
-  for (const path of ['/.well-known/oauth-protected-resource/api/mcp', '/.well-known/oauth-protected-resource']) {
+  for (const path of [
+    '/.well-known/oauth-protected-resource/api/mcp',
+    '/.well-known/oauth-protected-resource',
+  ]) {
     const metadata = await (await api.get(path)).json()
     expect(metadata.resource).toBe(mcpResource)
     expect(metadata.authorization_servers).toEqual([baseURL])
   }
 
-  for (const path of ['/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/api/mcp']) {
+  for (const path of [
+    '/.well-known/oauth-authorization-server',
+    '/.well-known/oauth-authorization-server/api/mcp',
+  ]) {
     const metadata = await (await api.get(path)).json()
     expect(metadata.issuer).toBe(baseURL)
     expect(metadata.authorization_endpoint).toBe(`${baseURL}/oauth/authorize`)
@@ -195,7 +205,9 @@ test('an anonymous MCP request is challenged and points at the discovery documen
   }
 
   // Browser-based clients such as the MCP Inspector read these cross-origin
-  const preflight = await api.fetch('/.well-known/oauth-authorization-server', { method: 'OPTIONS' })
+  const preflight = await api.fetch('/.well-known/oauth-authorization-server', {
+    method: 'OPTIONS',
+  })
   expect(preflight.status()).toBe(204)
   expect(preflight.headers()['access-control-allow-origin']).toBe('*')
 
@@ -230,7 +242,10 @@ test('an MCP client can register itself, within the rules', async () => {
   expect((await insecure.json()).error).toBe('invalid_redirect_uri')
 
   const unsupported = await api.post('/api/oauth/register', {
-    data: { redirect_uris: ['https://agent.example.com/callback'], token_endpoint_auth_method: 'private_key_jwt' },
+    data: {
+      redirect_uris: ['https://agent.example.com/callback'],
+      token_endpoint_auth_method: 'private_key_jwt',
+    },
   })
   expect(unsupported.status()).toBe(400)
   expect((await unsupported.json()).error).toBe('invalid_client_metadata')
@@ -294,8 +309,12 @@ test('Maria signs in, allows the client, and the code is exchanged with PKCE', a
 test('the token lets an agent act as Maria, with exactly her permissions', async () => {
   const list = await callMCP(api, `Bearer ${tokens.access_token}`, 'tools/list')
   expect(list.ok()).toBeTruthy()
-  const toolNames = ((await list.json()).result.tools as Array<{ name: string }>).map((tool) => tool.name)
-  expect(toolNames).toEqual(expect.arrayContaining(['siteOverview', 'createDocuments', 'moderateComment']))
+  const toolNames = ((await list.json()).result.tools as Array<{ name: string }>).map(
+    (tool) => tool.name,
+  )
+  expect(toolNames).toEqual(
+    expect.arrayContaining(['siteOverview', 'createDocuments', 'moderateComment']),
+  )
 
   const overview = await callTool(api, tokens.access_token, 'siteOverview')
   expect(overview.isError).toBeFalsy()
@@ -332,7 +351,12 @@ test('the token lets an agent act as Maria, with exactly her permissions', async
   expect((await intruder.json()).totalDocs).toBe(0)
 
   // Nor is the OAuth bookkeeping, whichever way it is asked for
-  for (const slug of ['oauth-clients', 'oauth-tokens', 'oauth-grants', 'oauth-authorization-codes']) {
+  for (const slug of [
+    'oauth-clients',
+    'oauth-tokens',
+    'oauth-grants',
+    'oauth-authorization-codes',
+  ]) {
     const peek = await callTool(api, tokens.access_token, 'findDocuments', { slug })
     expect(peek.isError, slug).toBe(true)
     const rest = await adminApi.get(`/api/${slug}`)
@@ -409,18 +433,34 @@ test('a wrong PKCE verifier, a foreign resource or a wrong client are refused', 
   expect(wrongVerifier.status()).toBe(400)
   expect((await wrongVerifier.json()).error).toBe('invalid_grant')
 
-  const otherResource = await exchange({ code, code_verifier: verifier, resource: 'https://other.example.com/mcp' })
+  const otherResource = await exchange({
+    code,
+    code_verifier: verifier,
+    resource: 'https://other.example.com/mcp',
+  })
   expect(otherResource.status()).toBe(400)
   expect((await otherResource.json()).error).toBe('invalid_target')
 
   const otherClient = await api.post('/api/oauth/register', {
-    data: { client_name: 'Other Agent', redirect_uris: [clientRedirectUri], token_endpoint_auth_method: 'none' },
+    data: {
+      client_name: 'Other Agent',
+      redirect_uris: [clientRedirectUri],
+      token_endpoint_auth_method: 'none',
+    },
   })
-  const stolen = await exchange({ client_id: (await otherClient.json()).client_id, code, code_verifier: verifier })
+  const stolen = await exchange({
+    client_id: (await otherClient.json()).client_id,
+    code,
+    code_verifier: verifier,
+  })
   expect(stolen.status()).toBe(400)
   expect((await stolen.json()).error).toBe('invalid_grant')
 
-  const wrongRedirect = await exchange({ code, code_verifier: verifier, redirect_uri: 'http://127.0.0.1:3999/other' })
+  const wrongRedirect = await exchange({
+    code,
+    code_verifier: verifier,
+    redirect_uri: 'http://127.0.0.1:3999/other',
+  })
   expect(wrongRedirect.status()).toBe(400)
   expect((await wrongRedirect.json()).error).toBe('invalid_grant')
 
@@ -442,15 +482,30 @@ test('unregistered redirect URIs and unknown clients never cause a redirect', as
 
   const attempts: Array<[string, Record<string, string>]> = [
     ['an unregistered path', { client_id: clientId, redirect_uri: 'http://127.0.0.1:3999/other' }],
-    ['an attacker host', { client_id: clientId, redirect_uri: 'https://evil.example.com/callback' }],
+    [
+      'an attacker host',
+      { client_id: clientId, redirect_uri: 'https://evil.example.com/callback' },
+    ],
     ['an unknown client', { client_id: 'mcp_does_not_exist', redirect_uri: clientRedirectUri }],
-    ['a plain-http metadata document', { client_id: 'http://chatgpt.com/oauth/client.json', redirect_uri: clientRedirectUri }],
-    ['a loopback metadata document', { client_id: 'https://localhost/client.json', redirect_uri: clientRedirectUri }],
-    ['an unresolvable metadata document', { client_id: 'https://client.invalid/client.json', redirect_uri: clientRedirectUri }],
+    [
+      'a plain-http metadata document',
+      { client_id: 'http://chatgpt.com/oauth/client.json', redirect_uri: clientRedirectUri },
+    ],
+    [
+      'a loopback metadata document',
+      { client_id: 'https://localhost/client.json', redirect_uri: clientRedirectUri },
+    ],
+    [
+      'an unresolvable metadata document',
+      { client_id: 'https://client.invalid/client.json', redirect_uri: clientRedirectUri },
+    ],
   ]
 
   for (const [label, overrides] of attempts) {
-    const response = await api.get('/oauth/authorize', { maxRedirects: 0, params: { ...base, ...overrides } })
+    const response = await api.get('/oauth/authorize', {
+      maxRedirects: 0,
+      params: { ...base, ...overrides },
+    })
     expect(response.status(), label).toBe(200)
     expect(await response.text(), label).toContain('This sign-in request is not valid')
   }

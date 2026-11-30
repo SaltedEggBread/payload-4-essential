@@ -14,4 +14,3 @@ The e2e suite covers these. A change that weakens one is a finding, even when th
   - Redirect URIs are https or loopback and match exactly.
   - The `oauth-*` collections stay hidden from the admin, REST, GraphQL and MCP.
   - User API keys keep working alongside OAuth.
-

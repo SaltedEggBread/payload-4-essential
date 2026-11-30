@@ -116,11 +116,15 @@ export const post1 = ({
       ),
     ),
     p(
-      t('Versions are on by default, and every document records who created it and who last changed it ('),
+      t(
+        'Versions are on by default, and every document records who created it and who last changed it (',
+      ),
       t('createdBy', CODE),
       t(' and '),
       t('updatedBy', CODE),
-      t('). Combined with drafts and live preview, editors can always see what changed, when, and by whom.'),
+      t(
+        '). Combined with drafts and live preview, editors can always see what changed, when, and by whom.',
+      ),
     ),
 
     h('h2', 'Safer by default'),

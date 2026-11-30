@@ -3,7 +3,8 @@ import type { Media } from '@/payload-types'
 import type { PostContent } from './types'
 import { a, banner, BOLD, bullet, demoDisclaimer, h, p, root, t } from './lexical'
 
-const articleURL = 'https://funkyton.com/goodbye-google-drive-my-self-hosted-drive-and-docs-replacement/'
+const articleURL =
+  'https://funkyton.com/goodbye-google-drive-my-self-hosted-drive-and-docs-replacement/'
 const deployURL = 'https://railway.com/deploy/seafile-onlyoffice?referralCode=-Yg50p'
 
 export const post4 = ({ heroImage }: { heroImage: Media }): PostContent => ({
@@ -11,7 +12,10 @@ export const post4 = ({ heroImage }: { heroImage: Media }): PostContent => ({
   title: 'Goodbye Google Drive: a self-hosted Drive and Docs replacement',
   heroImage: heroImage.id,
   content: root([
-    h('h2', 'After two years of testing self-hosted cloud storage, Seafile and ONLYOFFICE are the first setup worth switching to.'),
+    h(
+      'h2',
+      'After two years of testing self-hosted cloud storage, Seafile and ONLYOFFICE are the first setup worth switching to.',
+    ),
     demoDisclaimer(),
     p(
       t(
@@ -43,7 +47,7 @@ export const post4 = ({ heroImage }: { heroImage: Media }): PostContent => ({
     ),
     p(
       t(
-        'As a bonus, ONLYOFFICE can connect to an AI provider of your choice, or a model you host yourself, for translation, grammar and writing help. Your documents are not locked into one vendor\'s AI.',
+        "As a bonus, ONLYOFFICE can connect to an AI provider of your choice, or a model you host yourself, for translation, grammar and writing help. Your documents are not locked into one vendor's AI.",
       ),
     ),
 

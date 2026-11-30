@@ -6,7 +6,8 @@ import { a, banner, BOLD, bullet, h, ITALIC, media, p, root, t } from './lexical
 const guideURL = 'https://funkyton.com/medusajs-2-0-is-finally-here/'
 const repoURL = 'https://github.com/rpuls/medusajs-2.0-for-railway-boilerplate'
 const deployURL = 'https://railway.com/deploy/medusajs-2-0-storefront?referralCode=-Yg50p'
-const trialURL = 'https://railway.com/deploy/medusajs-20-storefront-trial--Fb6KUX?referralCode=-Yg50p'
+const trialURL =
+  'https://railway.com/deploy/medusajs-20-storefront-trial--Fb6KUX?referralCode=-Yg50p'
 const medusaAIDocsURL = 'https://docs.medusajs.com/learn/introduction/build-with-llms-ai'
 
 const prompt = (text: string) => p(t('• '), t(`“${text}”`, ITALIC))
@@ -58,10 +59,19 @@ export const post3 = ({
       'Checkout',
       'carts that live across sessions, discounts that stack, and taxes that depend on where the customer lives',
     ),
-    bullet('Inventory', 'stock that stays right when two people buy the last item at the same moment'),
+    bullet(
+      'Inventory',
+      'stock that stays right when two people buy the last item at the same moment',
+    ),
     bullet('Fulfilment', 'shipping options, partial shipments, returns, exchanges and claims'),
-    bullet('Order emails', 'confirmations and password resets that have to arrive, every single time'),
-    bullet('Admin', 'a dashboard where you, not a developer, manage products, orders and customers'),
+    bullet(
+      'Order emails',
+      'confirmations and password resets that have to arrive, every single time',
+    ),
+    bullet(
+      'Admin',
+      'a dashboard where you, not a developer, manage products, orders and customers',
+    ),
     p(
       t(
         "An agent can write code for every one of these in an afternoon. What it can't do is test them the way a real store gets tested: with real cards, real carriers, real customers who do unexpected things, and months of edge cases. Checking all of that yourself takes weeks, and every bug you miss is a double charge, a lost order or a customer who never comes back.",
@@ -127,10 +137,14 @@ export const post3 = ({
         'This is where it gets fun. You bring the idea, your agent brings the speed, and Medusa keeps the commerce honest. Some first prompts:',
       ),
     ),
-    prompt('Restyle the storefront to match our brand: warm earth tones, a serif headline font and big product photos.'),
+    prompt(
+      'Restyle the storefront to match our brand: warm earth tones, a serif headline font and big product photos.',
+    ),
     prompt('Add a gift message field at checkout and include it in the order confirmation email.'),
     prompt('Create a Medusa module for product bundles, with an admin widget to manage them.'),
-    prompt('Set up Stripe in test mode and add an end-to-end test that buys a product from start to finish.'),
+    prompt(
+      'Set up Stripe in test mode and add an end-to-end test that buys a product from start to finish.',
+    ),
     p(
       t(
         'Each of these is a focused change on top of a checkout thousands of stores already trust. Built from zero, each one would sit on top of a checkout nobody has tested.',
@@ -158,7 +172,10 @@ export const post3 = ({
       'the publishable API key is shared with the storefront, and the search key is created and the catalogue indexed',
     ),
     bullet('Health checks on every service', 'when Railway shows green, your store is live'),
-    bullet('Payments and email ready to switch on', 'add your Stripe and Resend keys when you are ready to take real orders'),
+    bullet(
+      'Payments and email ready to switch on',
+      'add your Stripe and Resend keys when you are ready to take real orders',
+    ),
     p(
       t('This is not a toy. ', BOLD),
       t(
@@ -179,7 +196,9 @@ export const post3 = ({
       ),
     ),
     p(
-      t('Selling wholesale, or hosting many sellers on one storefront? There are sibling templates for '),
+      t(
+        'Selling wholesale, or hosting many sellers on one storefront? There are sibling templates for ',
+      ),
       a('Medusa B2B', 'https://github.com/rpuls/medusa-b2b-for-railway'),
       t(' and the '),
       a('MercurJS marketplace', 'https://github.com/rpuls/mercurjs-for-railway-boilerplate'),

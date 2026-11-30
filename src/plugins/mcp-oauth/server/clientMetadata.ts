@@ -51,7 +51,10 @@ const fail = (error: ClientMetadataError['error'], description: string): ClientM
 /** Trims, strips control characters and caps the length. Empty strings become undefined. */
 const cleanText = (value: unknown, maxLength: number): string | undefined => {
   if (typeof value !== 'string') return undefined
-  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, maxLength)
+  const cleaned = value
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, maxLength)
   return cleaned || undefined
 }
 
@@ -128,7 +131,8 @@ export const validateClientMetadata = (
     tokenEndpointAuthMethod = requested as TokenEndpointAuthMethod
   }
 
-  const grantTypes = doc.grant_types === undefined ? ['authorization_code'] : stringList(doc.grant_types)
+  const grantTypes =
+    doc.grant_types === undefined ? ['authorization_code'] : stringList(doc.grant_types)
   if (!grantTypes || grantTypes.some((type) => !SUPPORTED_GRANT_TYPES.includes(type))) {
     return fail(
       'invalid_client_metadata',
@@ -162,7 +166,8 @@ export const validateClientMetadata = (
     applicationType = doc.application_type
   }
 
-  const clientName = cleanText(doc.client_name, MAX_CLIENT_NAME_LENGTH) ?? redirectUriHost(redirectUris[0]!)
+  const clientName =
+    cleanText(doc.client_name, MAX_CLIENT_NAME_LENGTH) ?? redirectUriHost(redirectUris[0]!)
   const scope = cleanText(doc.scope, MAX_SCOPE_LENGTH)
 
   const registered: Record<string, unknown> = {

@@ -12,7 +12,9 @@ export const homeStatic: RequiredDataFromCollectionSlug<'pages'> = {
       h('h1', 'Payload 4 Website Template'),
       p(
         a('Visit /admin', '/admin'),
-        t(' to create your first user, then use the "Seed your database" button to add demo content.'),
+        t(
+          ' to create your first user, then use the "Seed your database" button to add demo content.',
+        ),
       ),
     ]),
   },

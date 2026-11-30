@@ -100,7 +100,10 @@ export const images = {
     file: 'mos-app-catalog.webp',
     data: {
       alt: 'The My Own Suite app catalog, listing self-hosted apps for photos, calendars, files, PDFs and passwords',
-      caption: mosCredit('Pick apps from the browser, no terminal required', 'https://myownsuite.org/'),
+      caption: mosCredit(
+        'Pick apps from the browser, no terminal required',
+        'https://myownsuite.org/',
+      ),
     },
   },
   mosPrivacy: {

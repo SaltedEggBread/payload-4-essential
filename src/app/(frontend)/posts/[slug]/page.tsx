@@ -17,7 +17,6 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Comments } from '@/components/Comments'
 import { PostTags } from '@/components/PostTags'
 
-
 type Args = {
   params: Promise<{
     slug?: string

@@ -60,7 +60,10 @@ export const getAuthorizedMCPWithOAuth: GetAuthorizedMCP = async ({
     headers.set('DisableAutologin', 'true')
     const { user } = await req.payload.auth({ headers, req })
     if (!user) {
-      throw unauthorized(req, { error: 'invalid_token', errorDescription: 'The API key is not valid' })
+      throw unauthorized(req, {
+        error: 'invalid_token',
+        errorDescription: 'The API key is not valid',
+      })
     }
     req.user = user
   }

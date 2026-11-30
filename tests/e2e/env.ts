@@ -29,7 +29,10 @@ export const commentText = 'Playwright public comment awaiting approval.'
 
 export const seededPosts = [
   { title: "What's New in Payload 4", slug: 'whats-new-in-payload-4' },
-  { title: 'Getting Started with the Payload 4 Template', slug: 'getting-started-payload-4-template' },
+  {
+    title: 'Getting Started with the Payload 4 Template',
+    slug: 'getting-started-payload-4-template',
+  },
   {
     title: 'Goodbye Google Drive: a self-hosted Drive and Docs replacement',
     slug: 'goodbye-google-drive-seafile-onlyoffice',

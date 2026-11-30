@@ -40,8 +40,16 @@ export const Users: CollectionConfig = {
   fields: [
     // Payload renders the API key inputs on /admin/create-first-user too, where they make no sense.
     // These entries only add a display condition; Payload merges them into its own API key fields.
-    { name: 'apiKey', type: 'text', admin: { condition: (_data, _siblingData, { user }) => Boolean(user) } },
-    { name: 'apiKeyLast4', type: 'text', admin: { condition: (_data, _siblingData, { user }) => Boolean(user) } },
+    {
+      name: 'apiKey',
+      type: 'text',
+      admin: { condition: (_data, _siblingData, { user }) => Boolean(user) },
+    },
+    {
+      name: 'apiKeyLast4',
+      type: 'text',
+      admin: { condition: (_data, _siblingData, { user }) => Boolean(user) },
+    },
     {
       name: 'name',
       type: 'text',

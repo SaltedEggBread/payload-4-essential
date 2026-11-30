@@ -75,17 +75,26 @@ export const parseAuthorizationRequest = async ({
 
   const clientId = read('client_id')
   if (!clientId) {
-    return { kind: 'invalid', description: 'The request has no client_id.', error: 'invalid_request' }
+    return {
+      kind: 'invalid',
+      description: 'The request has no client_id.',
+      error: 'invalid_request',
+    }
   }
   const resolved = await resolveClient({ allowFetch: true, clientId, payload })
-  if (!resolved.ok) return { kind: 'invalid', description: resolved.description, error: 'invalid_client' }
+  if (!resolved.ok)
+    return { kind: 'invalid', description: resolved.description, error: 'invalid_client' }
   const { client } = resolved
   const registered = getClientRedirectUris(client)
 
   let redirectUri = read('redirect_uri')
   if (!redirectUri) {
     if (registered.length !== 1) {
-      return { kind: 'invalid', description: 'The request has no redirect_uri.', error: 'invalid_request' }
+      return {
+        kind: 'invalid',
+        description: 'The request has no redirect_uri.',
+        error: 'invalid_request',
+      }
     }
     redirectUri = registered[0]!
   }
@@ -124,7 +133,8 @@ export const parseAuthorizationRequest = async ({
   if (responseMode !== undefined && responseMode !== 'query') {
     return failWithRedirect('invalid_request', 'Only response_mode=query is supported')
   }
-  if (!codeChallenge) return failWithRedirect('invalid_request', 'code_challenge is required (PKCE)')
+  if (!codeChallenge)
+    return failWithRedirect('invalid_request', 'code_challenge is required (PKCE)')
   if (codeChallengeMethod !== 'S256') {
     return failWithRedirect('invalid_request', 'code_challenge_method must be S256')
   }

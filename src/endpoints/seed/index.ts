@@ -347,7 +347,8 @@ export const seed = async ({
     {
       post: mosPost,
       name: 'Lucas Martin',
-      content: 'Does the USB installer work on ARM machines like a Raspberry Pi, or is it x86 only?',
+      content:
+        'Does the USB installer work on ARM machines like a Raspberry Pi, or is it x86 only?',
       status: 'pending',
     },
   ]

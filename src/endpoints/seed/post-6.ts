@@ -131,7 +131,11 @@ export const post6 = ({
       t(" — with technical evidence preferred over a vendor's own claims. And:"),
     ),
 
-    banner('info', [p(t("Missing evidence is never scored in an app's favor.", ITALIC))], 'Scoring rule'),
+    banner(
+      'info',
+      [p(t("Missing evidence is never scored in an app's favor.", ITALIC))],
+      'Scoring rule',
+    ),
 
     p(
       t(
