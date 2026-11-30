@@ -6,7 +6,6 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 
 ## Core Principles
 
-- Prefer maintainable fixes over shortcuts.
 - Do not use dependency overrides as a vulnerability fix.
 - Keep the project on properly updated direct dependencies whenever possible.
 - Treat end-to-end verification as mandatory for meaningful changes.
@@ -42,7 +41,7 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 
 ## Testing Rules
 
-- Run relevant tests after changes, and always `corepack pnpm typecheck`.
+- Run relevant tests after changes, and always `corepack pnpm check` (typecheck, lint and format).
 - For changes that affect app behavior, dependency upgrades, build tooling, auth, roles, admin flows, seeding, comments, MCP, routing or rendering, run the Playwright end-to-end suite.
 - Use `corepack pnpm test:e2e` as the default verification command for those changes.
 - If the task affects the visible browser flow and manual inspection is useful, use `corepack pnpm test:e2e:headed` or `corepack pnpm test:e2e:manual`.
@@ -55,8 +54,7 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 - Do not break the admin onboarding flow. The first user must always become an admin.
 - Preserve the seeded-content workflow and the comment approval flow unless the task explicitly changes them.
 - Seed behavior must stay deterministic: all seed media is bundled in `src/endpoints/seed/assets`, with no network downloads.
-- Keep the security guarantees covered by the e2e suite: no public drafts or commenter emails, no self-approved comments, and a demo author that cannot log in.
-- Keep the OAuth sign-in for `/api/mcp` intact (`src/plugins/mcp-oauth`): anonymous MCP requests get a 401 with a `WWW-Authenticate` challenge, PKCE S256 is mandatory, codes and refresh tokens are single-use, only hashes are stored, redirect URIs must be https or loopback and match exactly, and the `oauth-*` collections stay hidden from the admin, REST, GraphQL and MCP. User API keys must keep working alongside OAuth.
+- Before changing access control, comments, users, seeding or `src/plugins/mcp-oauth`, read the security guarantees in `CODING_STANDARDS.md`.
 
 ## Audit And Security Rules
 
@@ -82,18 +80,11 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 
 - Install dependencies: `corepack pnpm install`
 - Rebuild native dependencies if needed: `corepack pnpm deps:native`
-- Typecheck: `corepack pnpm typecheck`
+- Typecheck, lint and format check: `corepack pnpm check` (fix formatting with `corepack pnpm format`)
 - Run e2e: `corepack pnpm test:e2e`
 - Run headed e2e: `corepack pnpm test:e2e:headed`
 - Run manual-review e2e: `corepack pnpm test:e2e:manual`
 - Check audit state: `corepack pnpm audit --json`
-
-## Final Reminder
-
-- Keep the repo maintainable.
-- Keep the README honest.
-- Push to `staging`.
-- Let the human merge to `main`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

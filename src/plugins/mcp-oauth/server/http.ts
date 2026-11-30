@@ -37,7 +37,8 @@ export const oauthError = (
   headers: Record<string, string> = {},
 ): Response => oauthJSON({ error, error_description: description }, status, headers)
 
-export const preflight = (): Response => new Response(null, { status: 204, headers: publicCORSHeaders })
+export const preflight = (): Response =>
+  new Response(null, { status: 204, headers: publicCORSHeaders })
 
 export const rateLimited = (retryAfterSeconds: number): Response =>
   oauthError('too_many_requests', 'Too many requests. Try again later.', 429, {
@@ -85,7 +86,8 @@ export const readParams = async (req: PayloadRequest): Promise<null | URLSearchP
       const params = new URLSearchParams()
       for (const [key, value] of Object.entries(parsed)) {
         if (typeof value === 'string') params.set(key, value)
-        else if (typeof value === 'number' || typeof value === 'boolean') params.set(key, String(value))
+        else if (typeof value === 'number' || typeof value === 'boolean')
+          params.set(key, String(value))
       }
       return params
     }
@@ -145,7 +147,10 @@ export const checkRateLimit = (
 
   bucket.count += 1
   if (bucket.count > limit) {
-    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) }
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+    }
   }
   return { allowed: true, retryAfterSeconds: 0 }
 }

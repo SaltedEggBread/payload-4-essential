@@ -72,7 +72,11 @@ export const getAuthorizationServerMetadata = () => {
     grant_types_supported: ['authorization_code', 'refresh_token'],
     // Public clients prove themselves with PKCE alone; dynamically registered clients may hold a secret
     token_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
-    revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
+    revocation_endpoint_auth_methods_supported: [
+      'none',
+      'client_secret_basic',
+      'client_secret_post',
+    ],
     code_challenge_methods_supported: ['S256'],
     // Clients such as ChatGPT identify themselves with an HTTPS URL that hosts their metadata
     client_id_metadata_document_supported: true,

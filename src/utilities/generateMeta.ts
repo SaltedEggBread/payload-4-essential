@@ -26,9 +26,7 @@ export const generateMeta = async (args: {
 
   const ogImage = getImageURL(doc?.meta?.image)
 
-  const title = doc?.meta?.title
-    ? doc?.meta?.title
-    : 'Payload 4 Website'
+  const title = doc?.meta?.title ? doc?.meta?.title : 'Payload 4 Website'
 
   return {
     description: doc?.meta?.description,

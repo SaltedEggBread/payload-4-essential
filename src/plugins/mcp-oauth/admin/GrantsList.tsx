@@ -63,7 +63,11 @@ export const GrantsList: React.FC<Props> = ({ apiRoute, apps, emptyText, showUse
               {app.lastUsedAt ? formatDate(app.lastUsedAt) : 'never'}
             </span>
           </div>
-          <Button buttonStyle="secondary" disabled={busyId === app.id} onClick={() => void revoke(app)}>
+          <Button
+            buttonStyle="secondary"
+            disabled={busyId === app.id}
+            onClick={() => void revoke(app)}
+          >
             Revoke
           </Button>
         </li>

@@ -11,7 +11,10 @@ export const post5 = ({ heroImage }: { heroImage: Media }): PostContent => ({
   title: 'I self-hosted my password manager for 3 months. Should you?',
   heroImage: heroImage.id,
   content: root([
-    h('h2', 'Vaultwarden replaced Google Password Manager, and with it the last reason to stay on Chrome.'),
+    h(
+      'h2',
+      'Vaultwarden replaced Google Password Manager, and with it the last reason to stay on Chrome.',
+    ),
     demoDisclaimer(),
     p(
       t(
@@ -20,7 +23,7 @@ export const post5 = ({ heroImage }: { heroImage: Media }): PostContent => ({
     ),
     p(
       t(
-        "Google Password Manager synced reliably across every device, which made it the hardest thing to leave behind when moving from Chrome to Firefox. Vaultwarden turned out to be a much easier move than photos or documents had been.",
+        'Google Password Manager synced reliably across every device, which made it the hardest thing to leave behind when moving from Chrome to Firefox. Vaultwarden turned out to be a much easier move than photos or documents had been.',
       ),
     ),
 
@@ -53,7 +56,10 @@ export const post5 = ({ heroImage }: { heroImage: Media }): PostContent => ({
     ),
 
     h('h2', 'What it does better'),
-    bullet('More than passwords', 'SSH keys, API keys, client IDs and secure notes live in the same vault'),
+    bullet(
+      'More than passwords',
+      'SSH keys, API keys, client IDs and secure notes live in the same vault',
+    ),
     bullet('Richer logins', 'hidden custom fields, several URLs per login and website icons'),
     bullet(
       'Smarter matching',

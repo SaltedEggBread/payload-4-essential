@@ -34,7 +34,9 @@ export async function ConnectedAppsField({ data, payload, req }: UIFieldServerPr
         apiRoute={payload.config.routes.api}
         apps={apps}
         emptyText={
-          isSelf ? 'No apps are connected to your account.' : 'No apps are connected to this account.'
+          isSelf
+            ? 'No apps are connected to your account.'
+            : 'No apps are connected to this account.'
         }
       />
     </div>

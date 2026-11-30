@@ -24,7 +24,11 @@ indicators (RFC 8707), `iss` in authorization responses (RFC 9207) and token rev
 One line in [src/plugins/index.ts](../index.ts):
 
 ```ts
-plugins: [/* ... */, mcp, mcpOAuthPlugin()]
+export const plugins: Plugin[] = [
+  // ...the other plugins
+  mcp,
+  mcpOAuthPlugin(),
+]
 ```
 
 The plugin runs before `@payloadcms/plugin-mcp` and sets that plugin's `overrideGetAuthorizedMCP`,
@@ -50,19 +54,19 @@ The database schema arrives through the normal migration in `src/migrations`
 
 ## Layout
 
-| Path | What |
-| --- | --- |
-| `index.ts` | the plugin: collections, endpoints, admin components, users field and hook, MCP auth override |
-| `collections.ts` | the four bookkeeping collections |
-| `endpoints.ts` | register, token, revoke, consent decision, switch account, revoke grant |
-| `server/urls.ts` | issuer, MCP resource URL, discovery documents, the 401 challenge |
-| `server/authorize.ts` | authorization request validation, consent token, code issuing |
-| `server/tokens.ts` | grants, access and refresh tokens, single-use claims, bearer authentication |
-| `server/clients.ts`, `server/clientMetadata.ts`, `server/redirectUris.ts`, `server/cimd.ts` | client registration, metadata rules, redirect URI rules, client ID metadata documents |
-| `server/mcpAuth.ts` | what the MCP plugin calls to authenticate a request |
-| `server/http.ts`, `server/crypto.ts`, `server/constants.ts`, `server/grants.ts` | helpers, hashing and PKCE, lifetimes, the "Connected apps" listing |
-| `admin/` | the Connected apps field, view, sidebar link and revoke list |
-| `next/` | the consent page and the well-known route handlers |
+| Path                                                                                        | What                                                                                          |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                                  | the plugin: collections, endpoints, admin components, users field and hook, MCP auth override |
+| `collections.ts`                                                                            | the four bookkeeping collections                                                              |
+| `endpoints.ts`                                                                              | register, token, revoke, consent decision, switch account, revoke grant                       |
+| `server/urls.ts`                                                                            | issuer, MCP resource URL, discovery documents, the 401 challenge                              |
+| `server/authorize.ts`                                                                       | authorization request validation, consent token, code issuing                                 |
+| `server/tokens.ts`                                                                          | grants, access and refresh tokens, single-use claims, bearer authentication                   |
+| `server/clients.ts`, `server/clientMetadata.ts`, `server/redirectUris.ts`, `server/cimd.ts` | client registration, metadata rules, redirect URI rules, client ID metadata documents         |
+| `server/mcpAuth.ts`                                                                         | what the MCP plugin calls to authenticate a request                                           |
+| `server/http.ts`, `server/crypto.ts`, `server/constants.ts`, `server/grants.ts`             | helpers, hashing and PKCE, lifetimes, the "Connected apps" listing                            |
+| `admin/`                                                                                    | the Connected apps field, view, sidebar link and revoke list                                  |
+| `next/`                                                                                     | the consent page and the well-known route handlers                                            |
 
 Tests: `tests/e2e/oauth.spec.ts` (the whole flow through a real browser and its failure cases)
 and `tests/e2e/oauth-cimd.spec.ts` (client ID metadata documents with the network injected).

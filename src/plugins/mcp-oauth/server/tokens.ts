@@ -60,7 +60,10 @@ export const findToken = async (
     overrideAccess: true,
     pagination: false,
     where: {
-      and: [{ tokenHash: { equals: sha256(token) } }, ...(type ? [{ type: { equals: type } }] : [])],
+      and: [
+        { tokenHash: { equals: sha256(token) } },
+        ...(type ? [{ type: { equals: type } }] : []),
+      ],
     },
   })
   return docs[0] ?? null
@@ -303,7 +306,9 @@ export const authenticateAccessToken = async ({
         depth: 0,
         overrideAccess: true,
       })
-      .catch((err: unknown) => payload.logger.warn({ err, msg: 'OAuth: could not update lastUsedAt' }))
+      .catch((err: unknown) =>
+        payload.logger.warn({ err, msg: 'OAuth: could not update lastUsedAt' }),
+      )
   }
 
   return { ok: true, user: { ...user, _strategy: 'oauth', collection: users } }

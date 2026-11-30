@@ -44,17 +44,26 @@ export const checkClientIdURL = (clientId: string): ClientIdURLCheck => {
     return { ok: false, description: 'A client ID metadata document URL must use https' }
   }
   if (url.username || url.password) {
-    return { ok: false, description: 'A client ID metadata document URL must not contain credentials' }
+    return {
+      ok: false,
+      description: 'A client ID metadata document URL must not contain credentials',
+    }
   }
   if (url.hash || clientId.includes('#')) {
-    return { ok: false, description: 'A client ID metadata document URL must not contain a fragment' }
+    return {
+      ok: false,
+      description: 'A client ID metadata document URL must not contain a fragment',
+    }
   }
   if (!url.pathname || url.pathname === '/') {
     return { ok: false, description: 'A client ID metadata document URL must contain a path' }
   }
   const bareHost = url.hostname.replace(/^\[|\]$/g, '')
   if (isIP(bareHost) || isForbiddenHostname(url.hostname)) {
-    return { ok: false, description: 'A client ID metadata document URL must use a public host name' }
+    return {
+      ok: false,
+      description: 'A client ID metadata document URL must use a public host name',
+    }
   }
   return { ok: true, url }
 }
@@ -99,7 +108,8 @@ export const isPublicAddress = (address: string): boolean => {
   if (lower === '::' || lower === '::1') return false
   if (/^(::ffff:|64:ff9b:)/.test(lower)) return false
   // fc00::/7 unique local, fe80::/10 link local, fec0::/10 site local, ff00::/8 multicast
-  if (/^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]|fe[c-f][0-9a-f]|ff[0-9a-f]{2}):/.test(lower)) return false
+  if (/^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]|fe[c-f][0-9a-f]|ff[0-9a-f]{2}):/.test(lower))
+    return false
   // 2001:db8::/32 documentation, 2001::/32 Teredo, 2002::/16 6to4 are not plain public hosts
   if (/^2001:(db8|0?0?0?0?):/.test(lower) || lower.startsWith('2002:')) return false
   return true
@@ -183,7 +193,8 @@ export const fetchClientMetadataDocument = async (
   }
 
   const text = await readLimited(response, CLIENT_METADATA_MAX_BYTES)
-  if (text === null) return { ok: false, description: 'The client ID metadata document is too large' }
+  if (text === null)
+    return { ok: false, description: 'The client ID metadata document is too large' }
 
   let raw: unknown
   try {
@@ -196,7 +207,10 @@ export const fetchClientMetadataDocument = async (
   }
   const doc = raw as Record<string, unknown>
   if (doc.client_id !== clientId) {
-    return { ok: false, description: 'client_id inside the metadata document does not match its URL' }
+    return {
+      ok: false,
+      description: 'client_id inside the metadata document does not match its URL',
+    }
   }
 
   const validated = validateClientMetadata(doc, 'metadata_document')

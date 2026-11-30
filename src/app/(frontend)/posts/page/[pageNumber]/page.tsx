@@ -66,4 +66,3 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
     title: `Posts page ${pageNumber || ''} | Payload 4 Website`,
   }
 }
-

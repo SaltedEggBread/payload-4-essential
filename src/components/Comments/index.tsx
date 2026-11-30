@@ -34,7 +34,8 @@ export const Comments: React.FC<Props> = async ({ className, postId }) => {
   return (
     <section aria-labelledby="comments-heading" className={cn('flex flex-col gap-8', className)}>
       <h2 id="comments-heading" className="text-2xl font-semibold">
-        Comments {comments.length > 0 && <span className="text-muted-foreground">({comments.length})</span>}
+        Comments{' '}
+        {comments.length > 0 && <span className="text-muted-foreground">({comments.length})</span>}
       </h2>
 
       {comments.length > 0 ? (
@@ -55,7 +56,9 @@ export const Comments: React.FC<Props> = async ({ className, postId }) => {
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">No comments yet. Be the first to share your thoughts!</p>
+        <p className="text-muted-foreground">
+          No comments yet. Be the first to share your thoughts!
+        </p>
       )}
 
       <CommentForm postId={postId} />

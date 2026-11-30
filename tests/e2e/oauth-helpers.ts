@@ -89,7 +89,10 @@ export const callTool = async (
   name: string,
   args: Record<string, unknown> = {},
 ): Promise<ToolResult> => {
-  const response = await callMCP(api, `Bearer ${accessToken}`, 'tools/call', { name, arguments: args })
+  const response = await callMCP(api, `Bearer ${accessToken}`, 'tools/call', {
+    name,
+    arguments: args,
+  })
   expect(response.ok(), `tools/call ${name} should be accepted`).toBeTruthy()
   const body = await response.json()
   expect(body.error, `tools/call ${name} JSON-RPC error`).toBeUndefined()

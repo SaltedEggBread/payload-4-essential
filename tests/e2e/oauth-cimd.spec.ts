@@ -7,7 +7,10 @@ import {
   metadataCacheTTL,
 } from '../../src/plugins/mcp-oauth/server/cimd'
 import { validateClientMetadata } from '../../src/plugins/mcp-oauth/server/clientMetadata'
-import { redirectUriMatches, validateRedirectUri } from '../../src/plugins/mcp-oauth/server/redirectUris'
+import {
+  redirectUriMatches,
+  validateRedirectUri,
+} from '../../src/plugins/mcp-oauth/server/redirectUris'
 
 /**
  * Client ID Metadata Documents need an HTTPS document on a public host, which the e2e server
@@ -67,23 +70,50 @@ test.describe('client ID metadata documents', () => {
   })
 
   test('private, loopback and link-local addresses are never fetched', () => {
-    for (const address of ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.5.5', '192.168.1.1', '0.0.0.0', '100.64.0.1', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '64:ff9b::192.168.0.1']) {
+    for (const address of [
+      '10.0.0.1',
+      '127.0.0.1',
+      '169.254.169.254',
+      '172.16.5.5',
+      '192.168.1.1',
+      '0.0.0.0',
+      '100.64.0.1',
+      '::1',
+      '::',
+      'fd00::1',
+      'fe80::1',
+      '::ffff:10.0.0.1',
+      '64:ff9b::192.168.0.1',
+    ]) {
       expect(isPublicAddress(address), address).toBe(false)
     }
-    for (const address of ['8.8.8.8', '104.18.32.47', '2606:4700::6812:202f', '2a00:1450:4001:80b::200e']) {
+    for (const address of [
+      '8.8.8.8',
+      '104.18.32.47',
+      '2606:4700::6812:202f',
+      '2a00:1450:4001:80b::200e',
+    ]) {
       expect(isPublicAddress(address), address).toBe(true)
     }
   })
 
   test('a ChatGPT-shaped document is accepted and cached per its max-age', async () => {
-    const { calls, fetchImpl } = fetchReturning(jsonResponse(chatgptDocument, { 'cache-control': 'public, max-age=600' }))
+    const { calls, fetchImpl } = fetchReturning(
+      jsonResponse(chatgptDocument, { 'cache-control': 'public, max-age=600' }),
+    )
     const now = 1_700_000_000_000
-    const result = await fetchClientMetadataDocument(chatgptClientId, { fetch: fetchImpl, lookup: publicLookup, now: () => now })
+    const result = await fetchClientMetadataDocument(chatgptClientId, {
+      fetch: fetchImpl,
+      lookup: publicLookup,
+      now: () => now,
+    })
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.metadata.clientName).toBe('ChatGPT')
-    expect(result.metadata.redirectUris).toEqual(['https://chatgpt.com/connector_platform_oauth_redirect'])
+    expect(result.metadata.redirectUris).toEqual([
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+    ])
     // ChatGPT prefers private_key_jwt but can also use none, which is what this server supports
     expect(result.metadata.tokenEndpointAuthMethod).toBe('none')
     expect(result.expiresAt.getTime()).toBe(now + 600 * 1000)
@@ -94,26 +124,38 @@ test.describe('client ID metadata documents', () => {
 
   test('documents are rejected when the host resolves to a private address', async () => {
     const { calls, fetchImpl } = fetchReturning(jsonResponse(chatgptDocument))
-    const result = await fetchClientMetadataDocument(chatgptClientId, { fetch: fetchImpl, lookup: async () => ['104.18.32.47', '10.0.0.5'] })
+    const result = await fetchClientMetadataDocument(chatgptClientId, {
+      fetch: fetchImpl,
+      lookup: async () => ['104.18.32.47', '10.0.0.5'],
+    })
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
   })
 
   test('documents must match their URL and only allow https or loopback redirects', async () => {
     const mismatch = await fetchClientMetadataDocument(chatgptClientId, {
-      fetch: fetchReturning(jsonResponse({ ...chatgptDocument, client_id: 'https://evil.example/client.json' })).fetchImpl,
+      fetch: fetchReturning(
+        jsonResponse({ ...chatgptDocument, client_id: 'https://evil.example/client.json' }),
+      ).fetchImpl,
       lookup: publicLookup,
     })
     expect(mismatch.ok).toBe(false)
 
     const badRedirect = await fetchClientMetadataDocument(chatgptClientId, {
-      fetch: fetchReturning(jsonResponse({ ...chatgptDocument, redirect_uris: ['http://chatgpt.com/callback'] })).fetchImpl,
+      fetch: fetchReturning(
+        jsonResponse({ ...chatgptDocument, redirect_uris: ['http://chatgpt.com/callback'] }),
+      ).fetchImpl,
       lookup: publicLookup,
     })
     expect(badRedirect.ok).toBe(false)
 
     const noPublicClientFlow = await fetchClientMetadataDocument(chatgptClientId, {
-      fetch: fetchReturning(jsonResponse({ ...chatgptDocument, token_endpoint_auth_methods_supported: ['private_key_jwt'] })).fetchImpl,
+      fetch: fetchReturning(
+        jsonResponse({
+          ...chatgptDocument,
+          token_endpoint_auth_methods_supported: ['private_key_jwt'],
+        }),
+      ).fetchImpl,
       lookup: publicLookup,
     })
     expect(noPublicClientFlow.ok).toBe(false)
@@ -150,7 +192,10 @@ test.describe('client ID metadata documents', () => {
 
 test.describe('client metadata and redirect URIs', () => {
   test('dynamic registration defaults follow RFC 7591, metadata documents default to public clients', () => {
-    const dynamic = validateClientMetadata({ redirect_uris: ['https://app.example.com/cb'] }, 'dynamic')
+    const dynamic = validateClientMetadata(
+      { redirect_uris: ['https://app.example.com/cb'] },
+      'dynamic',
+    )
     expect(dynamic.ok).toBe(true)
     if (dynamic.ok) {
       expect(dynamic.metadata.tokenEndpointAuthMethod).toBe('client_secret_basic')
@@ -158,11 +203,17 @@ test.describe('client metadata and redirect URIs', () => {
       expect(dynamic.metadata.clientName).toBe('app.example.com')
     }
 
-    const document = validateClientMetadata({ redirect_uris: ['https://app.example.com/cb'] }, 'metadata_document')
+    const document = validateClientMetadata(
+      { redirect_uris: ['https://app.example.com/cb'] },
+      'metadata_document',
+    )
     expect(document.ok && document.metadata.tokenEndpointAuthMethod).toBe('none')
 
     const unsupported = validateClientMetadata(
-      { redirect_uris: ['https://app.example.com/cb'], token_endpoint_auth_method: 'private_key_jwt' },
+      {
+        redirect_uris: ['https://app.example.com/cb'],
+        token_endpoint_auth_method: 'private_key_jwt',
+      },
       'dynamic',
     )
     expect(unsupported.ok).toBe(false)
@@ -188,9 +239,17 @@ test.describe('client metadata and redirect URIs', () => {
   })
 
   test('redirect URIs match exactly, except for the port of loopback IP literals', () => {
-    const registered = ['https://chatgpt.com/connector_platform_oauth_redirect', 'http://127.0.0.1:3999/callback', 'http://localhost:4000/callback']
-    expect(redirectUriMatches(registered, 'https://chatgpt.com/connector_platform_oauth_redirect')).toBe(true)
-    expect(redirectUriMatches(registered, 'https://chatgpt.com/connector_platform_oauth_redirect/')).toBe(false)
+    const registered = [
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+      'http://127.0.0.1:3999/callback',
+      'http://localhost:4000/callback',
+    ]
+    expect(
+      redirectUriMatches(registered, 'https://chatgpt.com/connector_platform_oauth_redirect'),
+    ).toBe(true)
+    expect(
+      redirectUriMatches(registered, 'https://chatgpt.com/connector_platform_oauth_redirect/'),
+    ).toBe(false)
     expect(redirectUriMatches(registered, 'https://chatgpt.com/other')).toBe(false)
     expect(redirectUriMatches(registered, 'http://127.0.0.1:51234/callback')).toBe(true)
     expect(redirectUriMatches(registered, 'http://127.0.0.1:51234/other')).toBe(false)

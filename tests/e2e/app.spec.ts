@@ -1,4 +1,11 @@
-import { expect, test, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Browser,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 
 import {
   adminEmail,
@@ -67,7 +74,10 @@ async function createFirstAdmin(page: Page) {
   await fillFirst(page.getByLabel('New Password'), adminPassword)
   await fillFirst(page.getByLabel('Confirm Password'), adminPassword)
 
-  await page.getByRole('button', { name: /create|continue/i }).first().click()
+  await page
+    .getByRole('button', { name: /create|continue/i })
+    .first()
+    .click()
 
   await expect(page.getByRole('button', { name: /seed your database/i })).toBeVisible({
     timeout: 30000,
@@ -92,7 +102,10 @@ async function approveCommentInAdmin(page: Page, commentID: string) {
   const statusField = page.locator('#field-status')
   await statusField.click()
   await page.getByRole('option', { name: 'Approved' }).click()
-  await page.getByRole('button', { name: /^save$/i }).first().click()
+  await page
+    .getByRole('button', { name: /^save$/i })
+    .first()
+    .click()
   await expect(page.getByText(/updated successfully|saved successfully/i).first()).toBeVisible()
 }
 
@@ -107,10 +120,9 @@ test('first user becomes an admin and can seed the database', async ({ browser }
   await expect(adminPage.getByText('Comments waiting for review')).toBeVisible()
 
   // New owners land in /admin, so the dashboard links prominently to the website itself
-  await expect(adminPage.getByRole('link', { name: /visit your website/i }).first()).toHaveAttribute(
-    'href',
-    '/',
-  )
+  await expect(
+    adminPage.getByRole('link', { name: /visit your website/i }).first(),
+  ).toHaveAttribute('href', '/')
 
   await adminPage.getByRole('button', { name: /seed your database/i }).click()
   await expect(adminPage.getByText(/database seeded!/i)).toBeVisible({ timeout: 180000 })

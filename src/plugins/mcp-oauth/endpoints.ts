@@ -252,7 +252,11 @@ const tokenEndpoint: Endpoint = {
     const grantType = params.get('grant_type')
     let response: Response
     if (grantType === 'authorization_code') {
-      response = await exchangeAuthorizationCode({ client: auth.client, params, payload: req.payload })
+      response = await exchangeAuthorizationCode({
+        client: auth.client,
+        params,
+        payload: req.payload,
+      })
     } else if (grantType === 'refresh_token') {
       response = await refreshAccessToken({ client: auth.client, params, payload: req.payload })
     } else {
@@ -301,7 +305,10 @@ const revokeEndpoint: Endpoint = {
     if (record && sameId(relationId(record.client), auth.client.id)) {
       const grantId = relationId(record.grant)
       if (grantId !== null) await revokeGrant(req.payload, grantId)
-      req.payload.logger.info({ clientId: auth.client.clientId, msg: 'OAuth: client revoked its grant' })
+      req.payload.logger.info({
+        clientId: auth.client.clientId,
+        msg: 'OAuth: client revoked its grant',
+      })
     }
 
     return new Response(null, {
@@ -324,7 +331,10 @@ const revokeEndpoint: Endpoint = {
 const consentDecisionEndpoint: Endpoint = {
   handler: async (req) => {
     if (!isSameOriginRequest(req)) {
-      return Response.json({ error: 'Cross-site form submissions are not accepted' }, { status: 403 })
+      return Response.json(
+        { error: 'Cross-site form submissions are not accepted' },
+        { status: 403 },
+      )
     }
 
     const form = await readParams(req)
@@ -445,7 +455,10 @@ const revokeGrantEndpoint: Endpoint = {
 
     const isOwner = sameId(relationId(grant.user), req.user.id)
     if (!isOwner && !isAdminUser(req.user)) {
-      return Response.json({ error: 'You can only revoke your own connected apps' }, { status: 403 })
+      return Response.json(
+        { error: 'You can only revoke your own connected apps' },
+        { status: 403 },
+      )
     }
 
     await revokeGrant(req.payload, grant.id)
