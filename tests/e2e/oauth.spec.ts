@@ -397,7 +397,10 @@ test('connected apps are listed in the admin and can be revoked', async () => {
   await expect(adminPage.getByText(clientName).first()).toBeVisible()
   await expect(adminPage.getByText(`acting as ${mariaName}`).first()).toBeVisible()
   await adminPage.goto('/admin')
-  await expect(adminPage.locator('#nav-connected-apps')).toBeVisible()
+  // Look inside the sidebar <nav>. Payload streams the nav tab through a Suspense boundary, and
+  // for a few hundred ms after load React's hidden streaming copy (<div hidden id="S:0">, outside
+  // the <nav>) sits next to the rendered one, duplicating every nav id, Payload's own included.
+  await expect(adminPage.locator('nav #nav-connected-apps')).toBeVisible()
 
   // Editors do not get the site-wide view, only their own account
   await mariaPage.goto('/admin/connected-apps')
