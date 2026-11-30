@@ -137,6 +137,10 @@ Uploads are stored on local disk by default. To use a bucket like production doe
 
 To run the production build locally: `corepack pnpm build && corepack pnpm start`
 
+### Checks
+
+`corepack pnpm check` runs the typecheck, ESLint and the oxfmt format check. `corepack pnpm format` fixes formatting. Installing dependencies points git at `.githooks`, so `check` also runs before every commit, and CI (`.github/workflows/check.yml`) runs it on pull requests to `staging` and `main` and on every push to `staging`.
+
 ### Building a private site from this template
 
 GitHub does not allow a private fork of a public repository. To keep your own frontend and design system private while still pulling in template updates:

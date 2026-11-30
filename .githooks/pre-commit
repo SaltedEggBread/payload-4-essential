@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the same checks as CI (typecheck, lint, format) before every commit.
+# Installed by `corepack pnpm install` through the `prepare` script.
+exec corepack pnpm check
