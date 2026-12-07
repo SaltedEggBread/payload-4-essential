@@ -1,11 +1,8 @@
 import { execFileSync, spawn } from 'node:child_process'
 import net from 'node:net'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+import { composeProject, repoRoot } from './compose-project.mjs'
 
-const composeProject = process.env.E2E_COMPOSE_PROJECT ?? 'payload4-e2e'
 const postgresPort = Number(process.env.E2E_POSTGRES_PORT ?? '54344')
 // playwright.config.ts passes the app's S3 settings; MinIO is started to match them
 const minioPort = Number(new URL(process.env.S3_ENDPOINT).port)

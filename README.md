@@ -174,7 +174,7 @@ Commit the generated file in `src/migrations`. It runs automatically on the next
 
 The Playwright suite:
 
-1. Starts a fresh PostgreSQL container (port `54344`) and a private MinIO bucket (port `54345`) in their own Docker Compose project (`payload4-e2e`), so your development database is never touched and uploads go to a bucket, like on Railway
+1. Starts a fresh PostgreSQL container (port `54344`) and a private MinIO bucket (port `54345`) in their own Docker Compose project, so your development database is never touched and uploads go to a bucket, like on Railway
 2. Builds the app and starts it with `pnpm start`, the same way Railway does (migrations included)
 3. Creates the first admin through the onboarding UI
 4. Seeds the demo content
@@ -190,6 +190,8 @@ Make sure Docker is running, then:
 2. Run the suite headlessly: `corepack pnpm test:e2e`
 3. Run the suite with a visible browser: `corepack pnpm test:e2e:headed`
 4. Run the suite slowly and keep the browser open for manual review: `corepack pnpm test:e2e:manual`
+
+The Compose project is named after the checkout's directory with an `-e2e` suffix (for example `payload-4-essential-e2e`), and each run starts by removing that project's containers and volumes. Projects made from this template therefore never delete each other's e2e data. Two checkouts in directories with the same name (such as git worktrees) would share a project, so set `E2E_COMPOSE_PROJECT` to a unique name in one of them. The ports stay `54344` and `54345` unless you set `E2E_POSTGRES_PORT` and `E2E_MINIO_PORT`: if another project's e2e stack is running on them, the run fails with a port conflict instead of touching it.
 
 `e2e:install` installs dependencies, rebuilds native dependencies (`sharp`, `esbuild`) and downloads Chromium for Playwright.
 

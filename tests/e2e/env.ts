@@ -1,9 +1,11 @@
+export { composeProject } from './compose-project.mjs'
+
 export const port = Number(process.env.PORT ?? '3000')
 export const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`
 
-// The e2e database runs in its own Docker Compose project and port, so it never touches
-// your development database (or the Payload 3 template's e2e database on 54343).
-export const composeProject = process.env.E2E_COMPOSE_PROJECT ?? 'payload4-e2e'
+// The e2e database runs in its own Docker Compose project (named after this checkout's
+// directory, see compose-project.mjs) and port, so it never touches your development
+// database (or the Payload 3 template's e2e database on 54343).
 export const postgresPort = Number(process.env.E2E_POSTGRES_PORT ?? '54344')
 export const postgresDb = process.env.E2E_POSTGRES_DB ?? 'payload_e2e'
 export const postgresUser = process.env.E2E_POSTGRES_USER ?? 'postgres'
