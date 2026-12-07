@@ -92,6 +92,7 @@ The service's Railway settings (build and start commands, health check, restart 
 | `PORT`                                                                                      | on Railway | `3000`. Must match the port the public domain targets, or Railway answers every request with "Application failed to respond"                                                          |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`         | no         | S3-compatible storage for uploads. On Railway, reference the bucket: `${{storage-bucket.BUCKET}}`, `${{storage-bucket.ENDPOINT}}` and so on. Set `S3_FORCE_PATH_STYLE=true` for MinIO |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | no         | SMTP for outgoing email                                                                                                                                                               |
+| `PREVIEW_SECRET`                                                                            | no         | Long random string that enables draft and live preview. Without it, preview links answer with 403                                                                                     |
 | `CRON_SECRET`                                                                               | no         | Lets an external cron call `/api/payload-jobs/run`                                                                                                                                    |
 | `DISABLE_JOBS_AUTORUN`                                                                      | no         | Set to `true` to stop the in-process job runner                                                                                                                                       |
 
@@ -173,7 +174,7 @@ Commit the generated file in `src/migrations`. It runs automatically on the next
 
 The Playwright suite:
 
-1. Starts a fresh PostgreSQL container (port `54344`) and a private MinIO bucket (port `54345`) in their own Docker Compose project (`payload4-e2e`), so your development database is never touched and uploads go to a bucket, like on Railway
+1. Starts a fresh PostgreSQL container (port `54344`) and a private MinIO bucket (port `54345`) in their own Docker Compose project, so your development database is never touched and uploads go to a bucket, like on Railway
 2. Builds the app and starts it with `pnpm start`, the same way Railway does (migrations included)
 3. Creates the first admin through the onboarding UI
 4. Seeds the demo content
@@ -190,6 +191,8 @@ Make sure Docker is running, then:
 3. Run the suite with a visible browser: `corepack pnpm test:e2e:headed`
 4. Run the suite slowly and keep the browser open for manual review: `corepack pnpm test:e2e:manual`
 
+The Compose project is named after the checkout's directory with an `-e2e` suffix (for example `payload-4-essential-e2e`), and each run starts by removing that project's containers and volumes. Projects made from this template therefore never delete each other's e2e data. Two checkouts in directories with the same name (such as git worktrees) would share a project, so set `E2E_COMPOSE_PROJECT` to a unique name in one of them. The ports stay `54344` and `54345` unless you set `E2E_POSTGRES_PORT` and `E2E_MINIO_PORT`: if another project's e2e stack is running on them, the run fails with a port conflict instead of touching it.
+
 `e2e:install` installs dependencies, rebuilds native dependencies (`sharp`, `esbuild`) and downloads Chromium for Playwright.
 
 `test:e2e:manual` runs headed with a visible slowdown and pauses at the end of the happy path, so you can click around the admin and the public pages. Resume or stop the session from the Playwright inspector when you are done.
@@ -204,6 +207,7 @@ PLAYWRIGHT_BASE_URL=https://<your-e2e-domain> corepack pnpm test:e2e
 
 - The target must be a separate environment (for example a Railway `e2e` environment deploying from `staging`) with an **empty database**: the suite onboards the first admin, and seeding wipes all content. Recreate the environment before each run.
 - Never point it at production. The config refuses any host name containing `production`.
+- Set `PREVIEW_SECRET` to the deployed app's value, so the suite can open draft preview.
 - Steps 1 and 2 above are skipped; the deployed app runs its own migrations and uses its own bucket.
 
 Where Playwright ships no Chromium build (macOS 13, for example), add `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. This works for local runs too.

@@ -9,6 +9,7 @@ import {
   minioUser,
   payloadSecret,
   port,
+  previewSecret,
 } from './tests/e2e/env'
 
 const slowMo = Number(process.env.PLAYWRIGHT_SLOW_MO ?? '0')
@@ -54,6 +55,7 @@ export default defineConfig({
           PORT: String(port),
           DATABASE_URL: databaseURL,
           PAYLOAD_SECRET: payloadSecret,
+          PREVIEW_SECRET: previewSecret,
           NEXT_PUBLIC_SERVER_URL: baseURL,
           // Uploads go to the local MinIO bucket, like production's Railway Bucket
           S3_BUCKET: minioBucket,

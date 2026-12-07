@@ -10,7 +10,9 @@ export async function getRedirects(depth = 1) {
     depth,
     limit: 0,
     pagination: false,
-    overrideAccess: true,
+    // Cached and shared by every visitor, so read as an anonymous one: references to pages or
+    // posts a visitor cannot read stay unpopulated IDs, and PayloadRedirects skips them
+    overrideAccess: false,
   })
 
   return redirects
