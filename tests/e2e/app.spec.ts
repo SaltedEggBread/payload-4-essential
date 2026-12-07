@@ -15,6 +15,7 @@ import {
   featuredPost,
   moderatedPost,
   moderatedPostApprovedComments,
+  previewSecret,
   seededPosts,
   targetPost,
 } from './env'
@@ -185,6 +186,72 @@ test('public API hides pending comments, author emails and drafts', async () => 
     data: { email: demoAuthorEmail, password: 'password' },
   })
   expect(login.ok()).toBeFalsy()
+})
+
+test('archive blocks hide never-published posts from visitors but not from draft preview', async () => {
+  const runID = Date.now().toString(36)
+  const draftSlug = `archive-draft-${runID}`
+  const pageSlug = `archive-check-${runID}`
+  const api = adminPage.request
+
+  const published = await (
+    await api.get('/api/posts', {
+      params: { depth: '0', 'where[slug][equals]': targetPost.slug },
+    })
+  ).json()
+  const publishedID = published.docs[0].id
+
+  // Saved as a draft only, so it has never been published
+  const draftResponse = await api.post('/api/posts?draft=true', {
+    data: { title: `Never published ${runID}`, slug: draftSlug, _status: 'draft' },
+  })
+  expect(draftResponse.ok()).toBeTruthy()
+  const draftID = (await draftResponse.json()).doc.id
+  let pageID: number | string | undefined
+
+  try {
+    const pageResponse = await api.post('/api/pages', {
+      data: {
+        title: `Archive check ${runID}`,
+        slug: pageSlug,
+        _status: 'published',
+        hero: { type: 'none' },
+        layout: [
+          { blockType: 'archive', populateBy: 'collection', relationTo: 'posts', limit: 20 },
+          {
+            blockType: 'archive',
+            populateBy: 'selection',
+            selectedDocs: [
+              { relationTo: 'posts', value: draftID },
+              { relationTo: 'posts', value: publishedID },
+            ],
+          },
+        ],
+      },
+    })
+    expect(pageResponse.ok()).toBeTruthy()
+    pageID = (await pageResponse.json()).doc.id
+
+    const draftCards = (page: Page) => page.locator(`a[href="/posts/${draftSlug}"]`)
+    const publishedCards = (page: Page) => page.locator(`a[href="/posts/${targetPost.slug}"]`)
+
+    // Anonymous visitors see the published post in both blocks, and the draft in neither
+    expect((await publicPage.goto(`/${pageSlug}`))?.ok()).toBeTruthy()
+    await expect(publishedCards(publicPage)).toHaveCount(2)
+    await expect(draftCards(publicPage)).toHaveCount(0)
+
+    // A signed-in editor previewing the page sees the draft in both blocks
+    await adminPage.goto(
+      `/next/preview?${new URLSearchParams({ path: `/${pageSlug}`, previewSecret })}`,
+    )
+    await expect(adminPage).toHaveURL(new RegExp(`/${pageSlug}$`))
+    await expect(draftCards(adminPage)).toHaveCount(2)
+    await expect(publishedCards(adminPage)).toHaveCount(2)
+    await adminPage.goto('/next/exit-preview')
+  } finally {
+    if (pageID !== undefined) await api.delete(`/api/pages/${pageID}`)
+    await api.delete(`/api/posts/${draftID}`)
+  }
 })
 
 test('visitors cannot self-approve comments or get past the honeypot', async () => {

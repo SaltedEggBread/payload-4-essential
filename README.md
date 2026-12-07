@@ -92,6 +92,7 @@ The service's Railway settings (build and start commands, health check, restart 
 | `PORT`                                                                                      | on Railway | `3000`. Must match the port the public domain targets, or Railway answers every request with "Application failed to respond"                                                          |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`         | no         | S3-compatible storage for uploads. On Railway, reference the bucket: `${{storage-bucket.BUCKET}}`, `${{storage-bucket.ENDPOINT}}` and so on. Set `S3_FORCE_PATH_STYLE=true` for MinIO |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | no         | SMTP for outgoing email                                                                                                                                                               |
+| `PREVIEW_SECRET`                                                                            | no         | Long random string that enables draft and live preview. Without it, preview links answer with 403                                                                                     |
 | `CRON_SECRET`                                                                               | no         | Lets an external cron call `/api/payload-jobs/run`                                                                                                                                    |
 | `DISABLE_JOBS_AUTORUN`                                                                      | no         | Set to `true` to stop the in-process job runner                                                                                                                                       |
 
@@ -204,6 +205,7 @@ PLAYWRIGHT_BASE_URL=https://<your-e2e-domain> corepack pnpm test:e2e
 
 - The target must be a separate environment (for example a Railway `e2e` environment deploying from `staging`) with an **empty database**: the suite onboards the first admin, and seeding wipes all content. Recreate the environment before each run.
 - Never point it at production. The config refuses any host name containing `production`.
+- Set `PREVIEW_SECRET` to the deployed app's value, so the suite can open draft preview.
 - Steps 1 and 2 above are skipped; the deployed app runs its own migrations and uses its own bucket.
 
 Where Playwright ships no Chromium build (macOS 13, for example), add `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. This works for local runs too.

@@ -21,6 +21,8 @@ export const minioPassword = 'payload-secret'
 export const minioBucket = 'payload-e2e'
 
 export const payloadSecret = process.env.PAYLOAD_SECRET ?? 'playwright-secret'
+// Must match the app's PREVIEW_SECRET, so the suite can open draft preview
+export const previewSecret = process.env.PREVIEW_SECRET ?? 'playwright-preview-secret'
 
 export const adminEmail = 'admin@example.com'
 export const adminPassword = 'ChangeMe123!'

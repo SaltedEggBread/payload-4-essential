@@ -1,6 +1,7 @@
 import type { Post, ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
 
 import configPromise from '@payload-config'
+import { draftMode, headers } from 'next/headers'
 import { getPayload } from 'payload'
 import React from 'react'
 import RichText from '@/components/RichText'
@@ -20,6 +21,11 @@ export const ArchiveBlock: React.FC<
 
   if (populateBy === 'collection') {
     const payload = await getPayload({ config: configPromise })
+    const { isEnabled: draft } = await draftMode()
+
+    // Read as the visitor so access control applies: anonymous visitors only get published
+    // posts. In draft mode, read as the signed-in user so editors can preview drafts.
+    const user = draft ? (await payload.auth({ headers: await headers() })).user : null
 
     const flattenedCategories = categories?.map((category) => {
       if (typeof category === 'object') return category.id
@@ -29,8 +35,10 @@ export const ArchiveBlock: React.FC<
     const fetchedPosts = await payload.find({
       collection: 'posts',
       depth: 1,
+      draft,
       limit,
-      overrideAccess: true,
+      overrideAccess: false,
+      user,
       ...(flattenedCategories && flattenedCategories.length > 0
         ? {
             where: {
@@ -44,13 +52,11 @@ export const ArchiveBlock: React.FC<
 
     posts = fetchedPosts.docs
   } else {
-    if (selectedDocs?.length) {
-      const filteredSelectedPosts = selectedDocs.map((post) => {
-        if (typeof post.value === 'object') return post.value
-      }) as Post[]
-
-      posts = filteredSelectedPosts
-    }
+    // The page query populates selected posts with access control applied. Posts the
+    // visitor cannot read stay unpopulated (an ID), so drop them instead of leaving gaps.
+    posts = (selectedDocs ?? [])
+      .map((post) => post.value)
+      .filter((post): post is Post => typeof post === 'object' && post !== null)
   }
 
   return (
