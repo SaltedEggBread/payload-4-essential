@@ -2,6 +2,8 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'paylo
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 
+import { revalidateLinkTargets } from '@/utilities/revalidateLinkTargets'
+
 import type { Post } from '../../../payload-types'
 
 export const revalidatePost: CollectionAfterChangeHook<Post> = ({
@@ -17,6 +19,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 
       revalidatePath(path)
       revalidateTag('posts-sitemap', 'max')
+      revalidateLinkTargets()
     }
 
     // If the post was previously published, we need to revalidate the old path
@@ -27,6 +30,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 
       revalidatePath(oldPath)
       revalidateTag('posts-sitemap', 'max')
+      revalidateLinkTargets()
     }
   }
   return doc
@@ -38,6 +42,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { 
 
     revalidatePath(path)
     revalidateTag('posts-sitemap', 'max')
+    revalidateLinkTargets()
   }
 
   return doc

@@ -12,7 +12,9 @@ async function getGlobal<T extends Global>(slug: T, depth = 0): Promise<DataFrom
   const global = await payload.findGlobal({
     slug,
     depth,
-    overrideAccess: true,
+    // Cached and shared by every visitor, so read as an anonymous one: links to pages or posts
+    // a visitor cannot read stay unpopulated IDs, which CMSLink does not render
+    overrideAccess: false,
   })
 
   return global

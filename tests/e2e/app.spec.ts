@@ -254,6 +254,129 @@ test('archive blocks hide never-published posts from visitors but not from draft
   }
 })
 
+test('header, footer and redirects skip pages visitors cannot read until they are published', async () => {
+  const runID = Date.now().toString(36)
+  const draftSlug = `nav-draft-${runID}`
+  const draftLabel = `Nav draft ${runID}`
+  const controlLabel = `Nav control ${runID}`
+  const draftFrom = `/redirect-draft-${runID}`
+  const controlFrom = `/redirect-control-${runID}`
+  const api = adminPage.request
+
+  const savedHeader = await (await api.get('/api/globals/header?depth=0')).json()
+  const savedFooter = await (await api.get('/api/globals/footer?depth=0')).json()
+
+  const pageResponse = await api.post('/api/pages?draft=true', {
+    data: {
+      title: draftLabel,
+      slug: draftSlug,
+      _status: 'draft',
+      hero: { type: 'none' },
+      // Publishing validates the page, and a published page needs at least one block
+      layout: [{ blockType: 'archive', populateBy: 'collection', relationTo: 'posts', limit: 1 }],
+    },
+  })
+  expect(pageResponse.ok()).toBeTruthy()
+  const pageID = (await pageResponse.json()).doc.id
+
+  const published = await (
+    await api.get('/api/posts', {
+      params: { depth: '0', 'where[slug][equals]': targetPost.slug },
+    })
+  ).json()
+  const publishedPostID = published.docs[0].id
+
+  const redirectIDs: (number | string)[] = []
+
+  // Each global gets the never-published page plus a control link that always renders, so
+  // the "missing" checks only run once the visitor is served the freshly saved global
+  const navItems = (existing: { navItems?: unknown[] }) => [
+    ...(existing.navItems ?? []),
+    {
+      link: {
+        type: 'reference',
+        label: draftLabel,
+        reference: { relationTo: 'pages', value: pageID },
+      },
+    },
+    { link: { type: 'custom', label: controlLabel, url: `/search?control=${runID}` } },
+  ]
+
+  const visitorRegion = async (region: 'header' | 'footer') => {
+    await publicPage.goto('/')
+    return publicPage.locator(region)
+  }
+
+  try {
+    for (const [slug, saved] of [
+      ['header', savedHeader],
+      ['footer', savedFooter],
+    ] as const) {
+      const response = await api.post(`/api/globals/${slug}`, {
+        data: { navItems: navItems(saved) },
+      })
+      expect(response.ok(), `saving the ${slug}`).toBeTruthy()
+    }
+
+    for (const [from, reference] of [
+      [draftFrom, { relationTo: 'pages', value: pageID }],
+      [controlFrom, { relationTo: 'posts', value: publishedPostID }],
+    ] as const) {
+      const response = await api.post('/api/redirects', {
+        data: { from, to: { type: 'reference', reference } },
+      })
+      expect(response.ok(), `creating the redirect from ${from}`).toBeTruthy()
+      redirectIDs.push((await response.json()).doc.id)
+    }
+
+    // Visitors see neither a link nor a dead label for the never-published page
+    for (const region of ['header', 'footer'] as const) {
+      await expect(async () => {
+        const links = await visitorRegion(region)
+        await expect(links.getByRole('link', { name: controlLabel })).toHaveCount(1, {
+          timeout: 1000,
+        })
+      }).toPass({ timeout: 30000 })
+      const links = await visitorRegion(region)
+      await expect(links.locator(`a[href="/${draftSlug}"]`)).toHaveCount(0)
+      await expect(links.getByText(draftLabel)).toHaveCount(0)
+      await expect(links.locator('a[href=""]')).toHaveCount(0)
+    }
+
+    // A redirect to the never-published page acts like no redirect at all
+    await expect(async () => {
+      await publicPage.goto(controlFrom)
+      expect(new URL(publicPage.url()).pathname).toBe(`/posts/${targetPost.slug}`)
+    }).toPass({ timeout: 30000 })
+    const draftRedirect = await publicPage.goto(draftFrom)
+    expect(draftRedirect?.status()).toBe(404)
+    expect(new URL(publicPage.url()).pathname).toBe(draftFrom)
+
+    // Publishing the page is enough: the header and footer are not saved again
+    const publish = await api.patch(`/api/pages/${pageID}`, { data: { _status: 'published' } })
+    expect(publish.ok(), await publish.text()).toBeTruthy()
+
+    for (const region of ['header', 'footer'] as const) {
+      await expect(async () => {
+        const links = await visitorRegion(region)
+        await expect(links.locator(`a[href="/${draftSlug}"]`)).toHaveText(draftLabel, {
+          timeout: 1000,
+        })
+      }).toPass({ timeout: 30000 })
+    }
+
+    await expect(async () => {
+      await publicPage.goto(draftFrom)
+      expect(new URL(publicPage.url()).pathname).toBe(`/${draftSlug}`)
+    }).toPass({ timeout: 30000 })
+  } finally {
+    await api.post('/api/globals/header', { data: { navItems: savedHeader.navItems ?? [] } })
+    await api.post('/api/globals/footer', { data: { navItems: savedFooter.navItems ?? [] } })
+    for (const id of redirectIDs) await api.delete(`/api/redirects/${id}`)
+    await api.delete(`/api/pages/${pageID}`)
+  }
+})
+
 test('visitors cannot self-approve comments or get past the honeypot', async () => {
   const post = await (
     await publicPage.request.get('/api/posts', {
