@@ -24,7 +24,7 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 
 ## Payload 4 Rules
 
-- Local API calls default to `overrideAccess: false` in Payload 4. Pass `overrideAccess: true` only for trusted system work (seeding, hooks, jobs). Public pages must query as anonymous visitors so access control applies.
+- Local API calls default to `overrideAccess: false` in Payload 4. Pass `overrideAccess: true` only for trusted system work (seeding, hooks, jobs). Public pages must query as anonymous visitors so access control applies. Endpoints and admin code acting for a logged-in user keep `overrideAccess: false` and pass `user` (or `req`), so that user's permissions apply.
 - Collections with public `read` access must set `readVersions` explicitly, or drafts and version history become public.
 - Every schema change needs a committed migration: `corepack pnpm migrate:create <name>`. `pnpm start` runs migrations on every boot, on Railway and in e2e.
 - The build must not need the database. Railway builds without private networking, so do not add `generateStaticParams` or other build-time queries.
@@ -42,6 +42,7 @@ For Payload API details, read the skill that ships with Payload: `node_modules/p
 ## Testing Rules
 
 - Run relevant tests after changes, and always `corepack pnpm check` (typecheck, lint and format).
+- A regression test must fail when the fix is reverted. Revert the fix, run the test and confirm it fails, then restore the fix and confirm it passes.
 - For changes that affect app behavior, dependency upgrades, build tooling, auth, roles, admin flows, seeding, comments, MCP, routing or rendering, run the Playwright end-to-end suite.
 - Use `corepack pnpm test:e2e` as the default verification command for those changes.
 - If the task affects the visible browser flow and manual inspection is useful, use `corepack pnpm test:e2e:headed` or `corepack pnpm test:e2e:manual`.
