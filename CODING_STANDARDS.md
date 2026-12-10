@@ -2,10 +2,19 @@
 
 Judgement rules for code review. They cover what no tool can check. Anything mechanical belongs in `corepack pnpm check` (tsc, ESLint, oxfmt), not here.
 
+## Project rules
+
+- **Access control in the Local API:** Payload 4 defaults to `overrideAccess: false`. Public pages query as anonymous visitors. Endpoints and admin code acting for a logged-in user pass `user` (or `req`) so that user's permissions apply. Only trusted system work (seeding, hooks, jobs) passes `overrideAccess: true`.
+- **Versions:** a collection with public `read` access sets `readVersions` explicitly, so drafts and version history stay private.
+- **Database-free build:** the build runs without database access, because Railway builds without private networking. Data is fetched at request time; `generateStaticParams` and other build-time queries are out.
+- **Media URLs** come from `getMediaUrl`, which handles both local paths and the S3 adapter's query strings.
+- **Seeding** is deterministic: every seed asset is bundled in `src/endpoints/seed/assets`, and seeding makes no network requests.
+
 ## Security guarantees
 
 The e2e suite covers these. A change that weakens one is a finding, even when the suite still passes.
 
+- **Onboarding:** the first user always becomes an admin.
 - **Content and comments:** drafts and commenter emails stay private, visitors cannot approve their own comments, and the demo author cannot log in.
 - **OAuth for `/api/mcp`** (`src/plugins/mcp-oauth`):
   - Anonymous MCP requests get a 401 with a `WWW-Authenticate` challenge.

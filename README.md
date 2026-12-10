@@ -29,13 +29,8 @@ It is the Payload 4 sibling of the [Payload 3 boilerplate](https://github.com/rp
 ## Version Info
 
 - **Payload CMS**: `4.0.0-beta.12` (all `@payloadcms/*` packages on the same version)
-- **Next.js**: `16.4.6`
-- **React**: `19.3.1`
-- **Node.js**: `^24.22.3 || >=26.13.1` (`.node-version` pins Node 24.22.3 for Railway)
-- **pnpm**: `10.26.0`
-- **TypeScript**: `6.0.3`
-- **Playwright**: `1.63.0`
-- **PostgreSQL**: 17 for local development and e2e (Docker), Railway's PostgreSQL template in production
+
+Every other version is in [package.json](package.json).
 
 ## What's included
 
@@ -169,6 +164,13 @@ corepack pnpm migrate:create my-change
 ```
 
 Commit the generated file in `src/migrations`. It runs automatically on the next start.
+
+After changing collections or admin components, regenerate the types and the admin import map, and commit the results:
+
+```bash
+corepack pnpm generate:types
+corepack pnpm generate:importmap
+```
 
 ## End-to-End Testing
 
