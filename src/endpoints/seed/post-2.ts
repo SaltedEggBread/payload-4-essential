@@ -99,10 +99,10 @@ export const post2 = ({
       t('Visitors can comment on every post. New comments arrive as '),
       t('pending', BOLD),
       t(
-        ' and only appear on the site once someone approves them. Approve them from the Comments collection or the Pending comments widget on the dashboard, or let an AI agent do it through the MCP ',
+        ' and only appear on the site once someone approves them. Approve them from the Comments collection or the Pending comments widget on the dashboard. An AI agent can mark spam through the MCP ',
       ),
-      t('moderateComment', CODE),
-      t(' tool.'),
+      t('markCommentAsSpam', CODE),
+      t(' tool, but approving stays with you.'),
     ),
 
     h('h2', '5. Connect an AI agent over MCP'),
@@ -116,7 +116,7 @@ export const post2 = ({
     code('typescript', 'Authorization: users API-Key <your-api-key>'),
     p(
       t(
-        'The agent acts as that user and gets exactly the same permissions, so consider creating a dedicated editor account for it. Deleting posts, pages and media is disabled over MCP: that stays a human decision.',
+        'The agent acts as that user and gets exactly the same permissions, so consider creating a dedicated editor account for it. Deleting is disabled over MCP, and so are approving comments and changing forms, redirects and navigation: those stay human decisions.',
       ),
     ),
 
