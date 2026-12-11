@@ -20,6 +20,7 @@ import {
   type TokenResponse,
   toolText,
 } from './oauth-helpers'
+import { canScheduleJobs, refusedScheduled, runJobs, schedule } from './scheduled-publish'
 
 /**
  * The OAuth sign-in for /api/mcp, as ChatGPT or any other MCP client would drive it:
@@ -408,6 +409,34 @@ test('an OAuth agent can save a post draft but cannot publish it', async () => {
   })
   expect(drafted.isError, toolText(drafted)).toBeFalsy()
   expect(await postsTitled()).toEqual([expect.objectContaining({ _status: 'draft' })])
+})
+
+// The scheduled publish check keys off the MCP endpoint too (mcp-publishing.spec.ts has every
+// write path)
+test('an OAuth agent cannot save a draft of a post with a scheduled publish', async () => {
+  test.skip(!canScheduleJobs, 'queues jobs in the local e2e database')
+  const title = `Maria's reviewed post ${Date.now()}`
+  const created = await adminApi.post('/api/posts', {
+    params: { draft: 'true' },
+    data: { title, slug: `marias-reviewed-post-${Date.now()}`, content: paragraph('Reviewed') },
+  })
+  expect(created.ok(), await created.text()).toBeTruthy()
+  const id = (await created.json()).doc.id as number
+  schedule('publish', { relationTo: 'posts', value: id }, { relationTo: 'users', value: mariaId })
+
+  const drafted = await callTool(api, tokens.access_token, 'updateDocument', {
+    slug: 'posts',
+    id,
+    draft: true,
+    data: { title: `Maria's agent edit ${Date.now()}` },
+  })
+  expect(toolText(drafted)).toMatch(refusedScheduled)
+
+  await runJobs(adminApi)
+  const visible = await api.get('/api/posts', {
+    params: { depth: '0', 'where[id][equals]': String(id) },
+  })
+  expect((await visible.json()).docs).toEqual([expect.objectContaining({ title })])
 })
 
 test('refresh tokens rotate', async () => {

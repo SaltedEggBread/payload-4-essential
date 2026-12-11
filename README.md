@@ -95,7 +95,7 @@ See [.env.example](.env.example) for a local starting point.
 
 ## Connect an AI agent (MCP)
 
-The site exposes an MCP server at `https://<your-domain>/api/mcp`. Agents act with the permissions of the user they sign in as: they can draft posts and pages and organise categories, tags and folders, but cannot publish or delete anything. Over MCP, posts and pages can only be saved as drafts, and a person publishes them in the admin. Comments, forms, form submissions, redirects, users and the header and footer are read-only over MCP: agents can mark comments as spam, but approving comments and changing form emails, redirects or nav links happen in the admin, because agents read text that anonymous visitors write. Everything they change is recorded under that user's name. See [src/plugins/mcp.ts](src/plugins/mcp.ts).
+The site exposes an MCP server at `https://<your-domain>/api/mcp`. Agents act with the permissions of the user they sign in as: they can draft posts and pages and organise categories, tags and folders, but cannot publish or delete anything. Over MCP, posts and pages can only be saved as drafts, one document at a time, and a person publishes them in the admin. Agents cannot edit a post or page with a scheduled publish until a person cancels or reschedules it, so the version that goes live is the one that person reviewed. Comments, forms, form submissions, redirects, users and the header and footer are read-only over MCP: agents can mark comments as spam, but approving comments and changing form emails, redirects or nav links happen in the admin, because agents read text that anonymous visitors write. Everything they change is recorded under that user's name. See [src/plugins/mcp.ts](src/plugins/mcp.ts).
 
 The MCP plugin turns on every built-in tool for a collection or global unless the config turns it off, so every collection and global you add needs an entry in `src/plugins/mcp.ts`. The build fails until it has one.
 
@@ -186,7 +186,7 @@ The Playwright suite:
 6. Checks the security rules: no public drafts or commenter emails, no self-approved comments, the honeypot, and no demo login
 7. Submits a comment, approves it in the admin and verifies it appears
 8. Calls the MCP endpoint with an admin's API key and checks that the MCP config refuses every tool it turns off (deleting, writing to read-only collections and globals, the search index), and that agents can mark comments as spam but not approve them
-9. Checks every way an MCP tool could publish a post or page, or change a published one (create, duplicate, update by ID or query, restore version, scheduled publish), and that agents can still save drafts
+9. Checks every way an MCP tool could publish a post or page, or change a published one (create, duplicate, update by ID or query, restore version, scheduled publish), that updates by query are refused and that an agent's draft cannot be saved on a document with a scheduled publish, and that agents can still save drafts
 10. Signs an editor in to the MCP endpoint through OAuth the way ChatGPT does: discovery, client registration, login and consent in the browser, the PKCE code exchange, MCP calls with exactly that user's permissions and no publishing, token refresh, and revocation from the admin. Then the failure cases: a wrong PKCE verifier, a replayed code, an unregistered redirect URI, a token for another resource, a denied consent, a reused refresh token, and forged consent submissions
 
 Make sure Docker is running, then:
@@ -214,6 +214,7 @@ PLAYWRIGHT_BASE_URL=https://<your-e2e-domain> corepack pnpm test:e2e
 - Never point it at production. The config refuses any host name containing `production`.
 - Set `PREVIEW_SECRET` to the deployed app's value, so the suite can open draft preview.
 - Steps 1 and 2 above are skipped; the deployed app runs its own migrations and uses its own bucket.
+- The scheduled publish tests are skipped: they queue jobs straight into the local e2e database, because REST cannot create jobs.
 
 Where Playwright ships no Chromium build (macOS 13, for example), add `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. This works for local runs too.
 
