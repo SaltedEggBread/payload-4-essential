@@ -12,6 +12,7 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 import { mcp, mcpCollectionSlugs, mcpGlobalSlugs } from './mcp'
+import { mcpDraftsOnly } from './mcpDraftsOnly'
 import { mcpExposureGuard } from './mcpExposureGuard'
 import { mcpOAuthPlugin } from './mcp-oauth'
 
@@ -93,6 +94,8 @@ export const plugins: Plugin[] = [
   mcp,
   // Lets ChatGPT and other MCP clients sign in as a user through OAuth (see src/plugins/mcp-oauth)
   mcpOAuthPlugin(),
+  // Over MCP, posts and pages (every collection with drafts) can only be saved as drafts (see ./mcp.ts)
+  mcpDraftsOnly(),
   // Fails the build when a collection or global has no entry in the MCP config (see ./mcp.ts)
   mcpExposureGuard({
     collections: mcpCollectionSlugs,

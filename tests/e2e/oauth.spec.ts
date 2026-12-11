@@ -14,7 +14,9 @@ import {
   callTool,
   createPKCE,
   mcpResource,
+  paragraph,
   parseChallenge,
+  refusedPublishing,
   type TokenResponse,
   toolText,
 } from './oauth-helpers'
@@ -372,6 +374,40 @@ test('the token lets an agent act as Maria, with exactly her permissions', async
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   })
   expect((await me.json()).user).toBeNull()
+})
+
+// The publishing guard keys off the MCP endpoint, not the credential (mcp-publishing.spec.ts has
+// every write path)
+test('an OAuth agent can save a post draft but cannot publish it', async () => {
+  const title = `Maria's agent post ${Date.now()}`
+  const data = {
+    title,
+    slug: `marias-agent-post-${Date.now()}`,
+    content: paragraph('Hi'),
+  }
+  const postsTitled = async () =>
+    (
+      await (
+        await adminApi.get('/api/posts', {
+          params: { depth: '0', draft: 'true', 'where[title][equals]': title },
+        })
+      ).json()
+    ).docs as Array<{ _status: string }>
+
+  const published = await callTool(api, tokens.access_token, 'createDocuments', {
+    slug: 'posts',
+    documents: [{ data: { ...data, _status: 'published' } }],
+  })
+  expect(toolText(published)).toMatch(refusedPublishing)
+  expect(await postsTitled()).toEqual([])
+
+  const drafted = await callTool(api, tokens.access_token, 'createDocuments', {
+    slug: 'posts',
+    draft: true,
+    documents: [{ data }],
+  })
+  expect(drafted.isError, toolText(drafted)).toBeFalsy()
+  expect(await postsTitled()).toEqual([expect.objectContaining({ _status: 'draft' })])
 })
 
 test('refresh tokens rotate', async () => {

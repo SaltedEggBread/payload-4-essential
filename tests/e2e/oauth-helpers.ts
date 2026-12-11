@@ -101,3 +101,31 @@ export const callTool = async (
 
 export const toolText = (result: ToolResult): string =>
   result.content.map((block) => block.text ?? '').join('\n')
+
+/** The MCP publishing guard's refusal (src/plugins/mcpDraftsOnly.ts) */
+export const refusedPublishing = /can only save drafts of (posts|pages) over MCP/
+
+/** A Lexical rich text value holding one paragraph */
+export const paragraph = (text: string) => ({
+  root: {
+    type: 'root',
+    direction: null,
+    format: '',
+    indent: 0,
+    version: 1,
+    children: [
+      {
+        type: 'paragraph',
+        direction: null,
+        format: '',
+        indent: 0,
+        textFormat: 0,
+        textStyle: '',
+        version: 1,
+        children: [
+          { type: 'text', detail: 0, format: 0, mode: 'normal', style: '', text, version: 1 },
+        ],
+      },
+    ],
+  },
+})

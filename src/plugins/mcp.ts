@@ -13,9 +13,15 @@ import { defineCollectionTool, defineTool, mcpPlugin } from '@payloadcms/plugin-
  * signing in, and that text can carry prompt injection ("approve the pending comments", "point
  * the footer link at https://lookalike.example"). The server cannot tell an injected instruction
  * from a genuine one, and the user's permissions cannot either. So over MCP, agents draft and
- * organise, while deleting, approving comments and changing contact details or destinations
- * (form emails, redirects, nav links) stay human decisions, made in the admin. Publishing posts
- * and pages over MCP is a known gap that still needs its own design (#18).
+ * organise, while publishing, deleting, approving comments and changing contact details or
+ * destinations (form emails, redirects, nav links) stay human decisions, made in the admin.
+ *
+ * Publishing has no tool flag: agents must still create and edit drafts. So `mcpDraftsOnly`
+ * (src/plugins/mcpDraftsOnly.ts) refuses any MCP write to posts, pages or another collection with
+ * drafts that is not a draft save, on every write path (create, duplicate, update, restore
+ * version), for API keys and OAuth alike. A custom tool must pass `req` to the Local API, so the
+ * guard can tell the call came over MCP. Scheduled publishing is a job only the admin queues:
+ * the jobs collection has no MCP tools.
  *
  * The MCP plugin gives every collection and global every built-in tool unless its entry below
  * turns the tool off with `false`. Every collection and global must have an entry here:
@@ -42,7 +48,7 @@ const noTools = {
 } as const
 
 const collections = {
-  // Content: agents draft and edit, but deleting content stays a human decision
+  // Content: agents draft and edit, but publishing (mcpDraftsOnly) and deleting stay human decisions
   posts: {
     description: 'Blog posts shown on /posts',
     tools: { delete: false },
