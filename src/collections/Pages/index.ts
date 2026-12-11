@@ -33,7 +33,7 @@ export const Pages: CollectionConfig = {
   llmInstructions: [
     'Website pages built from layout blocks. The page with slug "home" is the front page.',
     'Prefer editing existing blocks over adding new ones, and keep the hero short.',
-    'Save as a draft unless you are explicitly asked to publish.',
+    'Always save with draft: true and leave _status out: over MCP you can only save drafts, and a person publishes in the admin.',
   ].join('\n'),
   // This config controls what's populated by default when a page is referenced
   // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property

@@ -73,7 +73,7 @@ export const Posts: CollectionConfig = {
     'Blog posts shown under /posts on the website.',
     'Write in a friendly, practical tone. Keep titles under 70 characters.',
     'Always pick at least one category, add a few tags, and fill in the SEO tab (meta title, description and image).',
-    'Save as a draft unless you are explicitly asked to publish.',
+    'Always save with draft: true and leave _status out: over MCP you can only save drafts, and a person publishes in the admin.',
   ].join('\n'),
   fields: [
     {

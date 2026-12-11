@@ -105,7 +105,7 @@ export const post1 = ({
       t('Each collection can also carry '),
       t('llmInstructions', CODE),
       t(
-        ': plain-language guidance for agents, such as "save posts as drafts unless asked to publish" or "never edit the text of a visitor comment". The instructions live next to the schema, so every MCP client gets the same house rules.',
+        ': plain-language guidance for agents, such as "keep titles under 70 characters" or "never edit the text of a visitor comment". The instructions live next to the schema, so every MCP client gets the same house rules.',
       ),
     ),
 

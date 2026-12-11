@@ -1,0 +1,249 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { adminEmail, adminPassword, baseURL } from './env'
+import { callMCP, paragraph, refusedPublishing, toolText } from './oauth-helpers'
+
+/**
+ * Over MCP, posts and pages can only be saved as drafts (src/plugins/mcpDraftsOnly.ts): publishing,
+ * and any change to what visitors see, stays a human decision made in the admin.
+ *
+ * One test per write path, each on its own published document, so removing the guard turns every
+ * one of them red. Runs after app.spec.ts, but can also run alone on a fresh database.
+ */
+
+type ContentSlug = 'pages' | 'posts'
+const contentSlugs: ContentSlug[] = ['posts', 'pages']
+
+let visitor: APIRequestContext
+let editor: APIRequestContext
+let apiKey: string
+
+test.beforeAll(async ({ playwright }) => {
+  visitor = await playwright.request.newContext({ baseURL })
+  editor = await playwright.request.newContext({ baseURL })
+
+  const login = await editor.post('/api/users/login', {
+    data: { email: adminEmail, password: adminPassword },
+  })
+  if (!login.ok()) {
+    // Running on a fresh database without app.spec.ts: onboard the admin first
+    const first = await editor.post('/api/users/first-register', {
+      data: { email: adminEmail, name: 'Playwright Admin', password: adminPassword },
+    })
+    expect(first.ok(), 'admin onboarding').toBeTruthy()
+  }
+
+  // An admin's key, so access control allows everything and only the guard can refuse
+  const me = await (await editor.get('/api/users/me')).json()
+  apiKey = `e2e-${Date.now()}-publishing-key`
+  const key = await editor.patch(`/api/users/${me.user.id}`, {
+    data: { apiKey, enableAPIKey: true },
+  })
+  expect(key.ok(), 'admin API key').toBeTruthy()
+})
+
+test.afterAll(async () => {
+  await visitor?.dispose()
+  await editor?.dispose()
+})
+
+/** Calls an MCP tool as the admin's agent and returns its text, refusals included */
+async function callToolWithAPIKey(name: string, args: Record<string, unknown>) {
+  const response = await callMCP(visitor, `users API-Key ${apiKey}`, 'tools/call', {
+    name,
+    arguments: args,
+  })
+  expect(response.ok(), `tools/call ${name}`).toBeTruthy()
+  const body = await response.json()
+  if (body.error) return { isError: true, text: String(body.error.message) }
+  return { isError: Boolean(body.result.isError), text: toolText(body.result) }
+}
+
+let counter = 0
+const unique = (label: string) => `${label} ${Date.now()}-${++counter}`
+const slugify = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/** The smallest valid document in each collection */
+const documentData = (slug: ContentSlug, title: string) =>
+  slug === 'posts'
+    ? { title, slug: slugify(title), content: paragraph('Written for the publishing guard') }
+    : {
+        title,
+        slug: slugify(title),
+        hero: { type: 'none' },
+        layout: [{ blockType: 'content', columns: [] }],
+      }
+
+/** A published document, made by a person in the admin */
+async function publishedDocument(slug: ContentSlug) {
+  const title = unique(`Published ${slug}`)
+  const response = await editor.post(`/api/${slug}`, {
+    data: { ...documentData(slug, title), _status: 'published' },
+  })
+  expect(response.ok(), await response.text()).toBeTruthy()
+  const id = (await response.json()).doc.id as number
+  expect(await visitorView(slug, id)).toMatchObject({ title })
+  return { id, title }
+}
+
+/** What visitors see: the published version, or nothing */
+async function visitorView(slug: ContentSlug, id: number | string) {
+  const response = await visitor.get(`/api/${slug}`, {
+    params: { depth: '0', 'where[id][equals]': String(id) },
+  })
+  expect(response.ok()).toBeTruthy()
+  return (await response.json()).docs[0] as undefined | { title: string }
+}
+
+/** The latest version an editor sees in the admin, draft included */
+async function editorView(slug: ContentSlug, id: number | string) {
+  const response = await editor.get(`/api/${slug}/${id}`, {
+    params: { depth: '0', draft: 'true' },
+  })
+  expect(response.ok()).toBeTruthy()
+  return (await response.json()) as { _status?: string; title: string }
+}
+
+async function countByTitle(api: APIRequestContext, slug: ContentSlug, title: string) {
+  const response = await api.get(`/api/${slug}`, {
+    params: { depth: '0', draft: 'true', limit: '1', 'where[title][equals]': title },
+  })
+  expect(response.ok()).toBeTruthy()
+  return (await response.json()).totalDocs as number
+}
+
+for (const slug of contentSlugs) {
+  test.describe(slug, () => {
+    test('createDocuments cannot publish, but can save a draft', async () => {
+      const title = unique(`Agent ${slug}`)
+
+      const published = await callToolWithAPIKey('createDocuments', {
+        slug,
+        documents: [{ data: { ...documentData(slug, title), _status: 'published' } }],
+      })
+      expect(published.text).toMatch(refusedPublishing)
+      expect(await countByTitle(visitor, slug, title)).toBe(0)
+
+      const drafted = await callToolWithAPIKey('createDocuments', {
+        slug,
+        draft: true,
+        documents: [{ data: documentData(slug, title) }],
+      })
+      expect(drafted.isError, drafted.text).toBe(false)
+      expect(await countByTitle(visitor, slug, title)).toBe(0)
+      expect(await countByTitle(editor, slug, title)).toBe(1)
+    })
+
+    test('duplicateDocument cannot publish a copy, but can make a draft one', async () => {
+      const { id, title } = await publishedDocument(slug)
+
+      const published = await callToolWithAPIKey('duplicateDocument', { slug, id })
+      expect(published.text).toMatch(refusedPublishing)
+      expect(await countByTitle(visitor, slug, title)).toBe(1)
+
+      const drafted = await callToolWithAPIKey('duplicateDocument', { slug, id, draft: true })
+      expect(drafted.isError, drafted.text).toBe(false)
+      expect(await countByTitle(visitor, slug, title)).toBe(1)
+      expect(await countByTitle(editor, slug, title)).toBe(2)
+    })
+
+    // Each way an update could change what visitors see
+    const liveUpdates: Array<{ name: string; args: (newTitle: string) => object }> = [
+      { name: 'without draft', args: (newTitle) => ({ data: { title: newTitle } }) },
+      {
+        name: 'with _status published',
+        args: (newTitle) => ({ draft: true, data: { title: newTitle, _status: 'published' } }),
+      },
+      {
+        name: 'with _status draft and no draft flag (unpublishing)',
+        args: (newTitle) => ({ data: { title: newTitle, _status: 'draft' } }),
+      },
+      {
+        name: 'with unpublishAllLocales',
+        args: (newTitle) => ({ draft: true, unpublishAllLocales: true, data: { title: newTitle } }),
+      },
+    ]
+    for (const { name, args } of liveUpdates) {
+      test(`updateDocument by ID cannot change the published version ${name}`, async () => {
+        const { id, title } = await publishedDocument(slug)
+        const result = await callToolWithAPIKey('updateDocument', {
+          slug,
+          id,
+          ...args(unique('Changed')),
+        })
+        expect(result.text).toMatch(refusedPublishing)
+        expect(await visitorView(slug, id)).toEqual(expect.objectContaining({ title }))
+      })
+    }
+
+    test('updateDocument by where cannot change the published version', async () => {
+      const { id, title } = await publishedDocument(slug)
+      const result = await callToolWithAPIKey('updateDocument', {
+        slug,
+        where: { id: { equals: id } },
+        data: { title: unique('Changed') },
+      })
+      expect(result.text).toMatch(refusedPublishing)
+      expect(await visitorView(slug, id)).toEqual(expect.objectContaining({ title }))
+    })
+
+    test('updateDocument can save a draft over a published document', async () => {
+      const { id, title } = await publishedDocument(slug)
+      const newTitle = unique('Draft edit')
+      const result = await callToolWithAPIKey('updateDocument', {
+        slug,
+        id,
+        draft: true,
+        data: { title: newTitle },
+      })
+      expect(result.isError, result.text).toBe(false)
+      expect(await visitorView(slug, id)).toEqual(expect.objectContaining({ title }))
+      expect(await editorView(slug, id)).toMatchObject({ _status: 'draft', title: newTitle })
+    })
+
+    test('restoreVersion cannot republish an old version, but can restore it as a draft', async () => {
+      const { id, title: oldTitle } = await publishedDocument(slug)
+      const newTitle = unique('Republished')
+      const republish = await editor.patch(`/api/${slug}/${id}`, {
+        data: { title: newTitle, _status: 'published' },
+      })
+      expect(republish.ok(), await republish.text()).toBeTruthy()
+      const versions = await editor.get(`/api/${slug}/versions`, {
+        params: {
+          depth: '0',
+          'where[parent][equals]': String(id),
+          'where[version.title][equals]': oldTitle,
+        },
+      })
+      const [oldVersion] = (await versions.json()).docs as Array<{ id: number | string }>
+      expect(oldVersion, 'the first published version').toBeTruthy()
+
+      const published = await callToolWithAPIKey('restoreVersion', { slug, id: oldVersion!.id })
+      expect(published.text).toMatch(refusedPublishing)
+      expect(await visitorView(slug, id)).toEqual(expect.objectContaining({ title: newTitle }))
+
+      const drafted = await callToolWithAPIKey('restoreVersion', {
+        slug,
+        id: oldVersion!.id,
+        draft: true,
+      })
+      expect(drafted.isError, drafted.text).toBe(false)
+      expect(await visitorView(slug, id)).toEqual(expect.objectContaining({ title: newTitle }))
+      expect(await editorView(slug, id)).toMatchObject({ _status: 'draft', title: oldTitle })
+    })
+  })
+}
+
+// Scheduled publishing runs as a job that a person queues in the admin. The jobs collection is
+// added after the MCP plugin reads the config, so no MCP tool can queue one
+test('no MCP tool can queue a scheduled publish', async () => {
+  const config = await callToolWithAPIKey('getConfigInfo', {})
+  expect(config.text).toMatch(/Collections: .*posts/)
+  expect(config.text).not.toMatch(/payload-jobs/)
+
+  const queued = await callToolWithAPIKey('createDocuments', {
+    slug: 'payload-jobs',
+    documents: [{ data: { taskSlug: 'schedulePublish', input: {} } }],
+  })
+  expect(queued.isError).toBe(true)
+})
