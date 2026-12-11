@@ -34,6 +34,7 @@ export const Pages: CollectionConfig = {
     'Website pages built from layout blocks. The page with slug "home" is the front page.',
     'Prefer editing existing blocks over adding new ones, and keep the hero short.',
     'Always save with draft: true and leave _status out: over MCP you can only save drafts, and a person publishes in the admin.',
+    'Update one document at a time by its id, not by where. A document with a scheduled publish cannot be edited over MCP until a person cancels or reschedules the publish in the admin.',
   ].join('\n'),
   // This config controls what's populated by default when a page is referenced
   // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property

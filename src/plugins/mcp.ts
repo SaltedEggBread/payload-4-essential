@@ -19,9 +19,14 @@ import { defineCollectionTool, defineTool, mcpPlugin } from '@payloadcms/plugin-
  * Publishing has no tool flag: agents must still create and edit drafts. So `mcpDraftsOnly`
  * (src/plugins/mcpDraftsOnly.ts) refuses any MCP write to posts, pages or another collection with
  * drafts that is not a draft save, on every write path (create, duplicate, update, restore
- * version), for API keys and OAuth alike. A custom tool must pass `req` to the Local API, so the
- * guard can tell the call came over MCP. Scheduled publishing is a job only the admin queues:
- * the jobs collection has no MCP tools.
+ * version), for API keys and OAuth alike. Updates by `where` are refused, so every edit names its
+ * document. A custom tool must pass `req` to the Local API, so the guard can tell the call came
+ * over MCP. Scheduled publishing is a job only the admin queues: the jobs collection has no MCP
+ * tools. The job publishes the document's latest version, so the guard also refuses draft saves
+ * (update, restore version) on a document with a pending scheduled publish: otherwise an agent's
+ * draft would go live without the person who scheduled it seeing it. A person cancels or
+ * reschedules the publish in the admin first. Scheduled unpublishes do not block, and nor do
+ * scheduled publishes that failed for good, which never run again.
  *
  * The MCP plugin gives every collection and global every built-in tool unless its entry below
  * turns the tool off with `false`. Every collection and global must have an entry here:

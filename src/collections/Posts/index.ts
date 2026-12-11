@@ -74,6 +74,7 @@ export const Posts: CollectionConfig = {
     'Write in a friendly, practical tone. Keep titles under 70 characters.',
     'Always pick at least one category, add a few tags, and fill in the SEO tab (meta title, description and image).',
     'Always save with draft: true and leave _status out: over MCP you can only save drafts, and a person publishes in the admin.',
+    'Update one document at a time by its id, not by where. A document with a scheduled publish cannot be edited over MCP until a person cancels or reschedules the publish in the admin.',
   ].join('\n'),
   fields: [
     {

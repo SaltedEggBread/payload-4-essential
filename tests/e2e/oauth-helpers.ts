@@ -105,6 +105,9 @@ export const toolText = (result: ToolResult): string =>
 /** The MCP publishing guard's refusal (src/plugins/mcpDraftsOnly.ts) */
 export const refusedPublishing = /can only save drafts of (posts|pages) over MCP/
 
+/** The MCP publishing guard's refusal of updates by where */
+export const refusedWhere = /cannot update (posts|pages) by where over MCP/
+
 /** A Lexical rich text value holding one paragraph */
 export const paragraph = (text: string) => ({
   root: {
