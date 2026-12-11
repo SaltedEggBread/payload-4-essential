@@ -15,7 +15,7 @@ import { defineCollectionTool, defineTool, mcpPlugin } from '@payloadcms/plugin-
  * from a genuine one, and the user's permissions cannot either. So over MCP, agents draft and
  * organise, while deleting, approving comments and changing contact details or destinations
  * (form emails, redirects, nav links) stay human decisions, made in the admin. Publishing posts
- * and pages over MCP is a known gap that still needs its own design.
+ * and pages over MCP is a known gap that still needs its own design (#18).
  *
  * The MCP plugin gives every collection and global every built-in tool unless its entry below
  * turns the tool off with `false`. Every collection and global must have an entry here:
