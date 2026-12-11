@@ -60,6 +60,7 @@ export const refuseMCPPublishing: CollectionBeforeOperationHook = ({
  * when they scheduled it, so an agent's draft saved in between would go live unseen.
  *
  * Scheduled unpublishes do not block, since unpublishing puts no agent text in front of visitors.
+ * Nor do jobs that failed for good, since they never run again and so never publish.
  * Runs after `refuseMCPPublishing`, so only draft saves by ID reach the query.
  */
 export const refuseMCPDraftsBeforeScheduledPublish: CollectionBeforeOperationHook = async ({
@@ -107,8 +108,9 @@ async function findVersionParent(
 
 /**
  * Whether a `schedulePublish` job will publish the document. Same filter as Payload's
- * `deleteScheduledPublishJobs`, except that a job processing right now still counts. A missing
- * `input.type` means publish, as in the task.
+ * `deleteScheduledPublishJobs`, except that a job processing right now still counts. A job that
+ * failed for good (`hasError`) does not: the runner never picks it again, and the admin no longer
+ * lists it, so no one could cancel it. A missing `input.type` means publish, as in the task.
  */
 async function hasPendingScheduledPublish(
   req: PayloadRequest,
@@ -125,6 +127,8 @@ async function hasPendingScheduledPublish(
     where: {
       and: [
         { completedAt: { exists: false } },
+        // Payload's runner never picks a job that failed for good, so it never publishes
+        { hasError: { not_equals: true } },
         { taskSlug: { equals: 'schedulePublish' } },
         { 'input.doc.relationTo': { equals: slug } },
         // Stored as a string (payload#10481)

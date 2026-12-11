@@ -108,6 +108,48 @@ async function draftDocument(slug: ContentSlug) {
 const scheduleAsAdmin = (type: 'publish' | 'unpublish', slug: ContentSlug, id: number) =>
   schedule(type, { relationTo: slug, value: id }, { relationTo: 'users', value: adminId })
 
+/** A user ID never assigned (the largest Postgres integer), standing in for a deleted user */
+const deletedUserId = 2147483647
+
+/**
+ * The admin's scheduled publish of a document fails for good: its user no longer exists, as after
+ * that user is deleted. The task throws, and with no retries Payload marks the job `hasError`
+ * without completing it, so it never runs again and the admin no longer lists it.
+ */
+async function failScheduledPublish(slug: ContentSlug, id: number) {
+  schedule(
+    'publish',
+    { relationTo: slug, value: id },
+    { relationTo: 'users', value: deletedUserId },
+  )
+  await runJobs(editor)
+  expect(await visitorView(slug, id)).toBeUndefined()
+}
+
+/**
+ * A draft document a person edited twice, and the version holding its first title, for
+ * restoreVersion
+ */
+async function editedDraftDocument(slug: ContentSlug) {
+  const { id, title: oldTitle } = await draftDocument(slug)
+  const title = unique('Reviewed again')
+  const edit = await editor.patch(`/api/${slug}/${id}`, {
+    params: { draft: 'true' },
+    data: { title },
+  })
+  expect(edit.ok(), await edit.text()).toBeTruthy()
+  const versions = await editor.get(`/api/${slug}/versions`, {
+    params: {
+      depth: '0',
+      'where[parent][equals]': String(id),
+      'where[version.title][equals]': oldTitle,
+    },
+  })
+  const [oldVersion] = (await versions.json()).docs as Array<{ id: number | string }>
+  expect(oldVersion, 'the first draft').toBeTruthy()
+  return { id, oldTitle, oldVersionId: oldVersion!.id, title }
+}
+
 /** What visitors see: the published version, or nothing */
 async function visitorView(slug: ContentSlug, id: number | string) {
   const response = await visitor.get(`/api/${slug}`, {
@@ -282,27 +324,12 @@ for (const slug of contentSlugs) {
       })
 
       test('restoreVersion cannot restore a draft, and the reviewed version goes live', async () => {
-        const { id, title: oldTitle } = await draftDocument(slug)
-        const title = unique('Reviewed again')
-        const edit = await editor.patch(`/api/${slug}/${id}`, {
-          params: { draft: 'true' },
-          data: { title },
-        })
-        expect(edit.ok(), await edit.text()).toBeTruthy()
-        const versions = await editor.get(`/api/${slug}/versions`, {
-          params: {
-            depth: '0',
-            'where[parent][equals]': String(id),
-            'where[version.title][equals]': oldTitle,
-          },
-        })
-        const [oldVersion] = (await versions.json()).docs as Array<{ id: number | string }>
-        expect(oldVersion, 'the first draft').toBeTruthy()
+        const { id, oldVersionId, title } = await editedDraftDocument(slug)
         scheduleAsAdmin('publish', slug, id)
 
         const result = await callToolWithAPIKey('restoreVersion', {
           slug,
-          id: oldVersion!.id,
+          id: oldVersionId,
           draft: true,
         })
         expect(result.text).toMatch(refusedScheduled)
@@ -326,6 +353,37 @@ for (const slug of contentSlugs) {
         expect(await editorView(slug, id)).toMatchObject({ title: newTitle })
 
         await runJobs(editor)
+        expect(await visitorView(slug, id)).toBeUndefined()
+      })
+
+      // A failed job never runs again and never publishes, and no one can cancel it in the admin
+      test('a scheduled publish that failed for good does not stop updateDocument', async () => {
+        const { id } = await draftDocument(slug)
+        await failScheduledPublish(slug, id)
+
+        const newTitle = unique('Agent edit')
+        const result = await callToolWithAPIKey('updateDocument', {
+          slug,
+          id,
+          draft: true,
+          data: { title: newTitle },
+        })
+        expect(result.isError, result.text).toBe(false)
+        expect(await editorView(slug, id)).toMatchObject({ _status: 'draft', title: newTitle })
+        expect(await visitorView(slug, id)).toBeUndefined()
+      })
+
+      test('a scheduled publish that failed for good does not stop restoreVersion', async () => {
+        const { id, oldTitle, oldVersionId } = await editedDraftDocument(slug)
+        await failScheduledPublish(slug, id)
+
+        const result = await callToolWithAPIKey('restoreVersion', {
+          slug,
+          id: oldVersionId,
+          draft: true,
+        })
+        expect(result.isError, result.text).toBe(false)
+        expect(await editorView(slug, id)).toMatchObject({ _status: 'draft', title: oldTitle })
         expect(await visitorView(slug, id)).toBeUndefined()
       })
     })

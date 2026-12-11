@@ -25,7 +25,8 @@ import { defineCollectionTool, defineTool, mcpPlugin } from '@payloadcms/plugin-
  * tools. The job publishes the document's latest version, so the guard also refuses draft saves
  * (update, restore version) on a document with a pending scheduled publish: otherwise an agent's
  * draft would go live without the person who scheduled it seeing it. A person cancels or
- * reschedules the publish in the admin first; scheduled unpublishes do not block.
+ * reschedules the publish in the admin first. Scheduled unpublishes do not block, and nor do
+ * scheduled publishes that failed for good, which never run again.
  *
  * The MCP plugin gives every collection and global every built-in tool unless its entry below
  * turns the tool off with `false`. Every collection and global must have an entry here:
