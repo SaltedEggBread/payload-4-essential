@@ -448,23 +448,43 @@ test('visitor comment appears after an admin approves it', async () => {
   }
 })
 
+// Set by the first MCP test: an admin's API key, so the admin's access control allows everything
+// and only the MCP config in src/plugins/mcp.ts can refuse a tool
+let mcpApiKey: string
+
+type MCPToolResult = { content: Array<{ text?: string; type: string }>; isError?: boolean }
+
+async function callMCP(body: Record<string, unknown>) {
+  return publicPage.request.post('/api/mcp', {
+    data: { jsonrpc: '2.0', id: 1, ...body },
+    headers: {
+      Accept: 'application/json, text/event-stream',
+      Authorization: `users API-Key ${mcpApiKey}`,
+    },
+  })
+}
+
+/** Calls an MCP tool and returns its text, whether the tool answered or the server refused it */
+async function callMCPTool(name: string, args: Record<string, unknown>) {
+  const response = await callMCP({ method: 'tools/call', params: { name, arguments: args } })
+  expect(response.ok(), `tools/call ${name}`).toBeTruthy()
+  const body = await response.json()
+  if (body.error) return { isError: true, text: String(body.error.message) }
+  const result = body.result as MCPToolResult
+  return {
+    isError: Boolean(result.isError),
+    text: result.content.map((block) => block.text ?? '').join('\n'),
+  }
+}
+
 test('AI agents can use the MCP endpoint with a user API key', async () => {
   const me = await (await adminPage.request.get('/api/users/me')).json()
-  const apiKey = `e2e-${Date.now()}-mcp-key`
+  mcpApiKey = `e2e-${Date.now()}-mcp-key`
 
   const update = await adminPage.request.patch(`/api/users/${me.user.id}`, {
-    data: { apiKey },
+    data: { apiKey: mcpApiKey },
   })
   expect(update.ok()).toBeTruthy()
-
-  const callMCP = (body: Record<string, unknown>) =>
-    publicPage.request.post('/api/mcp', {
-      data: { jsonrpc: '2.0', id: 1, ...body },
-      headers: {
-        Accept: 'application/json, text/event-stream',
-        Authorization: `users API-Key ${apiKey}`,
-      },
-    })
 
   const response = await callMCP({
     method: 'tools/call',
@@ -472,4 +492,97 @@ test('AI agents can use the MCP endpoint with a user API key', async () => {
   })
   expect(response.ok()).toBeTruthy()
   expect(await response.text()).toContain(`Published posts: ${seededPosts.length}`)
+})
+
+// No document has this ID, so a tool the MCP config failed to turn off answers "not found" instead
+const missingID = '999999999'
+const writeToolArgs: Record<string, Record<string, unknown>> = {
+  createDocuments: { documents: [{ data: {} }] },
+  updateDocument: { id: missingID, data: {} },
+  duplicateDocument: { id: missingID },
+  deleteDocuments: { id: missingID },
+  updateGlobal: { data: {} },
+}
+const readOnlyTools = ['createDocuments', 'updateDocument', 'duplicateDocument', 'deleteDocuments']
+
+// The exposure table from src/plugins/mcp.ts: each tool listed here is off for that slug
+const turnedOff: Array<{ slugs: string[]; kind: 'collection' | 'global'; tools: string[] }> = [
+  { slugs: ['posts', 'pages', 'media'], kind: 'collection', tools: ['deleteDocuments'] },
+  { slugs: ['categories', 'tags', 'folders'], kind: 'collection', tools: ['deleteDocuments'] },
+  { slugs: ['forms'], kind: 'collection', tools: readOnlyTools },
+  { slugs: ['redirects'], kind: 'collection', tools: readOnlyTools },
+  { slugs: ['search'], kind: 'collection', tools: [...readOnlyTools, 'findDocuments'] },
+  { slugs: ['comments'], kind: 'collection', tools: readOnlyTools },
+  { slugs: ['form-submissions'], kind: 'collection', tools: readOnlyTools },
+  // Payload already turns duplicate off for auth collections
+  {
+    slugs: ['users'],
+    kind: 'collection',
+    tools: ['createDocuments', 'updateDocument', 'deleteDocuments'],
+  },
+  { slugs: ['header', 'footer'], kind: 'global', tools: ['updateGlobal'] },
+]
+
+for (const { slugs, kind, tools } of turnedOff) {
+  test(`MCP refuses ${tools.join(', ')} on ${slugs.join(', ')}`, async () => {
+    // Collect every tool that got through, so one failing run names all of them
+    const allowed: string[] = []
+    for (const slug of slugs) {
+      for (const tool of tools) {
+        const result = await callMCPTool(tool, { slug, ...writeToolArgs[tool] })
+        // A tool that is off for every slug is not registered at all, so the server does not know it
+        const refused = new RegExp(
+          `MCP access to "${tool}" is not enabled for ${kind} "${slug}"|Tool ${tool} not found`,
+        )
+        if (!refused.test(result.text)) allowed.push(`${tool} on ${slug}: ${result.text}`)
+      }
+    }
+    expect(allowed).toEqual([])
+  })
+}
+
+test('MCP agents cannot see the search index', async () => {
+  const result = await callMCPTool('getConfigInfo', {})
+  expect(result.text).toMatch(/Collections: .*posts/)
+  expect(result.text).not.toMatch(/\bsearch\b/)
+})
+
+test('MCP agents can mark a comment as spam but cannot approve it', async () => {
+  const post = await (
+    await publicPage.request.get('/api/posts', {
+      params: { 'where[slug][equals]': targetPost.slug, depth: '0' },
+    })
+  ).json()
+  const created = await publicPage.request.post('/api/comments', {
+    data: {
+      author: { email: 'spammer@example.com', name: 'Spammer' },
+      content: `Cheap watches ${Date.now()}`,
+      post: post.docs[0].id,
+    },
+  })
+  expect(created.ok()).toBeTruthy()
+  const commentID = String((await created.json()).doc.id)
+  const storedStatus = async () =>
+    (await (await adminPage.request.get(`/api/comments/${commentID}`)).json()).status
+
+  expect(await storedStatus()).toBe('pending')
+
+  const marked = await callMCPTool('markCommentAsSpam', { slug: 'comments', id: commentID })
+  expect(marked.isError, marked.text).toBe(false)
+  expect(await storedStatus()).toBe('spam')
+
+  // The tool has no status input, so asking it to approve cannot work either
+  await callMCPTool('markCommentAsSpam', { slug: 'comments', id: commentID, status: 'approved' })
+  expect(await storedStatus()).toBe('spam')
+
+  const list = await callMCP({ method: 'tools/list', params: {} })
+  const listed = (await list.json()).result.tools as Array<{
+    inputSchema: { properties?: Record<string, unknown> }
+    name: string
+  }>
+  const names = listed.map((tool) => tool.name)
+  expect(names).toContain('markCommentAsSpam')
+  expect(names).not.toContain('moderateComment')
+  const spamTool = listed.find((tool) => tool.name === 'markCommentAsSpam')
+  expect(Object.keys(spamTool?.inputSchema.properties ?? {})).not.toContain('status')
 })

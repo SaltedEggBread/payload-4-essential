@@ -11,7 +11,8 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 
 import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
-import { mcp } from './mcp'
+import { mcp, mcpCollectionSlugs, mcpGlobalSlugs } from './mcp'
+import { mcpExposureGuard } from './mcpExposureGuard'
 import { mcpOAuthPlugin } from './mcp-oauth'
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
@@ -92,4 +93,11 @@ export const plugins: Plugin[] = [
   mcp,
   // Lets ChatGPT and other MCP clients sign in as a user through OAuth (see src/plugins/mcp-oauth)
   mcpOAuthPlugin(),
+  // Fails the build when a collection or global has no entry in the MCP config (see ./mcp.ts)
+  mcpExposureGuard({
+    collections: mcpCollectionSlugs,
+    globals: mcpGlobalSlugs,
+    // mcpOAuthPlugin turns every MCP tool off for its own bookkeeping collections
+    exempt: ['oauth-clients', 'oauth-authorization-codes', 'oauth-grants', 'oauth-tokens'],
+  }),
 ]

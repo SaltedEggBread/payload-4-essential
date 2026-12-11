@@ -15,7 +15,8 @@ const readApprovedOrAuthenticated: Access = ({ req: { user } }) => {
 
 /**
  * Visitors leave comments on posts from the website. New comments start as "pending" and only
- * appear on the site after someone approves them in the admin (or through the MCP `moderateComment` tool).
+ * appear on the site after someone approves them in the admin. AI agents can only mark comments
+ * as spam, with the MCP `markCommentAsSpam` tool.
  */
 export const Comments: CollectionConfig = {
   slug: 'comments',
@@ -35,8 +36,7 @@ export const Comments: CollectionConfig = {
   defaultSort: '-createdAt',
   llmInstructions: [
     'Comments are written by anonymous website visitors.',
-    'When moderating: approve comments that are on-topic and respectful, mark link spam and advertising as "spam".',
-    'Never edit the content or author of a comment, only its status.',
+    'Mark link spam and advertising as spam with the markCommentAsSpam tool. Leave other comments pending: a person approves them in the admin.',
   ].join('\n'),
   fields: [
     {

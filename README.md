@@ -41,7 +41,7 @@ Every other version is in [package.json](package.json).
 - **Hierarchy**: nested categories built on Payload 4's core hierarchy feature (no nested-docs plugin)
 - **Tags**: a tags collection, with a tag picker on posts and a tags tab in the admin sidebar
 - **Folders and grid view**: organize media in folders and browse uploads as a grid
-- **MCP for AI agents**: `/api/mcp` lets ChatGPT and other MCP clients read and write content as a real user, with custom `siteOverview` and `moderateComment` tools
+- **MCP for AI agents**: `/api/mcp` lets ChatGPT and other MCP clients read and write content as a real user, with custom `siteOverview` and `markCommentAsSpam` tools
 - **OAuth sign-in for MCP**: the site is its own OAuth 2.1 authorization server. ChatGPT adds it as a custom connector, the user signs in on the site's own login and consent page, and the agent gets exactly that user's permissions. User API keys keep working for other clients
 - **Connected apps**: every user sees which apps may act as them and can revoke each one; admins see all of them
 - **LLM instructions**: per-collection guidance that agents receive over MCP, editable in the admin
@@ -95,7 +95,9 @@ See [.env.example](.env.example) for a local starting point.
 
 ## Connect an AI agent (MCP)
 
-The site exposes an MCP server at `https://<your-domain>/api/mcp`. Agents act with the permissions of the user they sign in as: they can draft posts and pages but cannot delete them, and they can moderate comments. Everything they change is recorded under that user's name. See [src/plugins/mcp.ts](src/plugins/mcp.ts).
+The site exposes an MCP server at `https://<your-domain>/api/mcp`. Agents act with the permissions of the user they sign in as: they can draft posts and pages and organise categories, tags and folders, but cannot delete anything. Comments, forms, form submissions, redirects, users and the header and footer are read-only over MCP: agents can mark comments as spam, but approving comments and changing form emails, redirects or nav links happen in the admin, because agents read text that anonymous visitors write. Everything they change is recorded under that user's name. See [src/plugins/mcp.ts](src/plugins/mcp.ts).
+
+The MCP plugin turns on every built-in tool for a collection or global unless the config turns it off, so every collection and global you add needs an entry in `src/plugins/mcp.ts`. The build fails until it has one.
 
 ### ChatGPT (OAuth)
 
@@ -183,7 +185,7 @@ The Playwright suite:
 5. Checks the public site, tags, comments and that every image renders
 6. Checks the security rules: no public drafts or commenter emails, no self-approved comments, the honeypot, and no demo login
 7. Submits a comment, approves it in the admin and verifies it appears
-8. Calls the MCP endpoint with a user API key
+8. Calls the MCP endpoint with an admin's API key and checks that the MCP config refuses every tool it turns off (deleting, writing to read-only collections and globals, the search index), and that agents can mark comments as spam but not approve them
 9. Signs an editor in to the MCP endpoint through OAuth the way ChatGPT does: discovery, client registration, login and consent in the browser, the PKCE code exchange, MCP calls with exactly that user's permissions, token refresh, and revocation from the admin. Then the failure cases: a wrong PKCE verifier, a replayed code, an unregistered redirect URI, a token for another resource, a denied consent, a reused refresh token, and forged consent submissions
 
 Make sure Docker is running, then:

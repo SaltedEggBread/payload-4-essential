@@ -313,7 +313,7 @@ test('the token lets an agent act as Maria, with exactly her permissions', async
     (tool) => tool.name,
   )
   expect(toolNames).toEqual(
-    expect.arrayContaining(['siteOverview', 'createDocuments', 'moderateComment']),
+    expect.arrayContaining(['siteOverview', 'createDocuments', 'markCommentAsSpam']),
   )
 
   const overview = await callTool(api, tokens.access_token, 'siteOverview')

@@ -8,6 +8,7 @@ Judgement rules for code review. They cover what no tool can check. Anything mec
 - **Versions:** a collection with public `read` access sets `readVersions` explicitly, so drafts and version history stay private.
 - **Database-free build:** the build runs without database access, because Railway builds without private networking. Data is fetched at request time; `generateStaticParams` and other build-time queries are out.
 - **Media URLs** come from `getMediaUrl`, which handles both local paths and the S3 adapter's query strings.
+- **MCP exposure:** every collection and global has an entry in the MCP config (`src/plugins/mcp.ts`) with a comment saying what agents may do and why; `mcpExposureGuard` fails the build when one is missing. The MCP plugin turns on every built-in tool unless the entry sets it to `false`. No entry allows delete, and publishing, approving comments and contact or destination fields (form emails, redirects, nav links) stay human decisions in the admin. Agents read text visitors write without signing in, which can carry prompt injection, and neither the server nor the user's permissions can tell an injected instruction from a real one, so capability limits are the protection.
 - **Seeding** is deterministic: every seed asset is bundled in `src/endpoints/seed/assets`, and seeding makes no network requests.
 
 ## Security guarantees
