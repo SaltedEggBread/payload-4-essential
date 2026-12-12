@@ -295,3 +295,121 @@ test('typing in the search box updates the query and the results', async () => {
   await expect(page.locator('article').first()).toBeVisible()
   await expect(searchBox(page)).toHaveValue('')
 })
+
+/**
+ * History in the search box (GLOSSARY.md: Opened search, Typing pause). Each visit's first change
+ * pushes one entry and later changes replace it, so back skips the typing pauses and returns to the
+ * opened search. Each test opens its own tab, so the only entry before /search is the blank page.
+ */
+test.describe('search box history', () => {
+  let page: Page
+
+  test.beforeEach(async () => {
+    page = await visitorPage.context().newPage()
+  })
+
+  test.afterEach(async () => {
+    await page.close()
+  })
+
+  /** Opens /search in this test's tab and waits for the box to hydrate */
+  async function open(query: string) {
+    await page.goto(query ? `/search?${new URLSearchParams({ q: query })}` : '/search')
+    await page.waitForLoadState('networkidle')
+    await expect(searchBox(page)).toHaveValue(query)
+  }
+
+  /** Sets the box to this value, then waits for the debounced navigation to reach the URL */
+  async function typeQuery(value: string) {
+    await searchBox(page).fill(value)
+    await expect.poll(() => urlQuery(page) ?? '').toBe(value)
+  }
+
+  /** Goes back and expects /search showing this query in the URL and the box */
+  async function backTo(query: string) {
+    await page.goBack()
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/search')
+    await expect.poll(() => urlQuery(page)).toBe(query || null)
+    await expect(searchBox(page)).toHaveValue(query)
+  }
+
+  /** Goes back and expects to have left /search */
+  async function backLeavesSearch() {
+    await page.goBack()
+    await expect.poll(() => new URL(page.url()).pathname).not.toBe('/search')
+  }
+
+  test('back from a changed query returns to the opened search, then leaves', async () => {
+    const term = uniqueTerm('histopen')
+    const opened = await createPost('published', { title: `Search history ${term}` })
+    const changed = await createPost('published', { title: `Search history ${term}b` })
+
+    await open(term)
+    await typeQuery(`${term}b`)
+    await onlyResult(page, changed)
+
+    await backTo(term)
+    // The opened search's results: both posts contain its term
+    await expect(page.locator(`article a[href="/posts/${opened.slug}"]`)).toBeVisible()
+    await expect(page.locator(`article a[href="/posts/${changed.slug}"]`)).toBeVisible()
+
+    // Forward restores the changed query and its results
+    await page.goForward()
+    await expect.poll(() => urlQuery(page)).toBe(`${term}b`)
+    await expect(searchBox(page)).toHaveValue(`${term}b`)
+    await onlyResult(page, changed)
+
+    await backTo(term)
+    await backLeavesSearch()
+  })
+
+  test('typing pauses add no entries of their own', async () => {
+    const term = uniqueTerm('histpause')
+
+    await open('')
+    await typeQuery(term)
+    await typeQuery(`${term} cms`)
+
+    await backTo('')
+    await backLeavesSearch()
+  })
+
+  test('clearing the box is an ordinary change', async () => {
+    const opened = uniqueTerm('histclear')
+    const typed = uniqueTerm('histretype')
+
+    await open(opened)
+    await typeQuery('')
+    await typeQuery(typed)
+
+    await backTo(opened)
+    await backLeavesSearch()
+  })
+
+  test('going back starts a new visit, so the next change pushes again', async () => {
+    const term = uniqueTerm('histrevisit')
+
+    await open(term)
+    await typeQuery(`${term}b`)
+    await backTo(term)
+
+    await typeQuery(`${term}c`)
+    await backTo(term)
+    await backLeavesSearch()
+  })
+
+  // Typing back to the opened search leaves a duplicate entry (accepted, see #27). Going back
+  // onto the opened search's entry lands on the same query, and must still start a new visit
+  test('going back to the same query still starts a new visit', async () => {
+    const term = uniqueTerm('histsame')
+
+    await open(term)
+    await typeQuery(`${term}b`)
+    await typeQuery(term)
+    await backTo(term)
+
+    await typeQuery(`${term}c`)
+    await backTo(term)
+    await backLeavesSearch()
+  })
+})

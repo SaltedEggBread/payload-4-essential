@@ -27,6 +27,7 @@ export const payloadSecret = process.env.PAYLOAD_SECRET ?? 'playwright-secret'
 export const previewSecret = process.env.PREVIEW_SECRET ?? 'playwright-preview-secret'
 
 export const adminEmail = 'admin@example.com'
+export const adminName = 'Playwright Admin'
 export const adminPassword = 'ChangeMe123!'
 export const demoAuthorEmail = 'demo-author@example.com'
 export const commentText = 'Playwright public comment awaiting approval.'
