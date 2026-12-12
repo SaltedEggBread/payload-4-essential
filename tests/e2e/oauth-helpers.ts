@@ -107,28 +107,3 @@ export const refusedPublishing = /can only save drafts of (posts|pages) over MCP
 
 /** The MCP publishing guard's refusal of updates by where */
 export const refusedWhere = /cannot update (posts|pages) by where over MCP/
-
-/** A Lexical rich text value holding one paragraph */
-export const paragraph = (text: string) => ({
-  root: {
-    type: 'root',
-    direction: null,
-    format: '',
-    indent: 0,
-    version: 1,
-    children: [
-      {
-        type: 'paragraph',
-        direction: null,
-        format: '',
-        indent: 0,
-        textFormat: 0,
-        textStyle: '',
-        version: 1,
-        children: [
-          { type: 'text', detail: 0, format: 0, mode: 'normal', style: '', text, version: 1 },
-        ],
-      },
-    ],
-  },
-})
