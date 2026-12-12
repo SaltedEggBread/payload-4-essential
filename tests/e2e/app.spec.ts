@@ -9,6 +9,7 @@ import {
 
 import {
   adminEmail,
+  adminName,
   adminPassword,
   commentText,
   demoAuthorEmail,
@@ -71,7 +72,7 @@ async function createFirstAdmin(page: Page) {
 
   await fillFirst(page.locator('input[name="email"]'), adminEmail)
   const nameField = page.locator('input[name="name"]')
-  if (await nameField.count()) await nameField.fill('Playwright Admin')
+  if (await nameField.count()) await nameField.fill(adminName)
   await fillFirst(page.getByLabel('New Password'), adminPassword)
   await fillFirst(page.getByLabel('Confirm Password'), adminPassword)
 

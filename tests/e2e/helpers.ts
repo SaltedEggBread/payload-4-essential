@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect } from '@playwright/test'
 
-import { adminEmail, adminPassword } from './env'
+import { adminEmail, adminName, adminPassword } from './env'
 
 /**
  * Signs the admin in on `request`, so its cookie carries the session. On a fresh database
@@ -14,7 +14,7 @@ export async function signInAsAdmin(request: APIRequestContext): Promise<void> {
   if (login.ok()) return
 
   const first = await request.post('/api/users/first-register', {
-    data: { email: adminEmail, name: 'Playwright Admin', password: adminPassword },
+    data: { email: adminEmail, name: adminName, password: adminPassword },
   })
   expect(
     first.ok(),
