@@ -19,10 +19,7 @@ let visitorPage: Page
 test.beforeAll(async ({ browser, playwright }) => {
   editor = await playwright.request.newContext({ baseURL })
   visitor = await playwright.request.newContext({ baseURL })
-  // The page as the server renders it. With JavaScript on, the search box replaces the URL with
-  // a bare /search once it hydrates, dropping `?q=` and listing every entry (#24, out of
-  // scope here). Without JavaScript, what the test sees is exactly what the query matched.
-  visitorPage = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+  visitorPage = await (await browser.newContext()).newPage()
 
   const login = await editor.post('/api/users/login', {
     data: { email: adminEmail, password: adminPassword },
@@ -145,8 +142,15 @@ async function search(query: string) {
   const headers = response!.headers()
   expect(headers['cache-control'], 'a fresh render of /search').toMatch(/no-store/)
   expect(headers['x-nextjs-cache'], 'a fresh render of /search').toBeUndefined()
+  // The search box shows what was searched for
+  await expect(searchBox(visitorPage)).toHaveValue(query)
   return visitorPage
 }
+
+const searchBox = (page: Page) => page.getByLabel('Search', { exact: true })
+
+/** The query the page's URL holds, or null for a bare /search */
+const urlQuery = (page: Page) => new URL(page.url()).searchParams.get('q')
 
 /** The page lists exactly this post, under this title */
 async function onlyResult(page: Page, post: { slug: string; title: string }, title = post.title) {
@@ -262,4 +266,41 @@ test('the entry stores the slug, the category titles and the post title as meta 
 
 test('a query that matches nothing shows "No results found."', async () => {
   await noResults(await search(uniqueTerm('nomatch')))
+})
+
+test('a search link keeps its query once the page has hydrated', async () => {
+  const term = uniqueTerm('hydrate')
+  const post = await createPost('published', { title: `Search hydrate ${term}` })
+
+  const page = await search(term)
+  // The search box debounces for 200ms after hydrating; give any navigation it starts time to land
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(2000)
+
+  expect(new URL(page.url()).pathname).toBe('/search')
+  expect(urlQuery(page)).toBe(term)
+  await expect(searchBox(page)).toHaveValue(term)
+  await onlyResult(page, post)
+})
+
+test('typing in the search box updates the query and the results', async () => {
+  const firstTerm = uniqueTerm('typefirst')
+  const secondTerm = uniqueTerm('typesecond')
+  const first = await createPost('published', { title: `Search type ${firstTerm}` })
+  const second = await createPost('published', { title: `Search type ${secondTerm}` })
+
+  const page = await search(firstTerm)
+  await page.waitForLoadState('networkidle')
+  await onlyResult(page, first)
+
+  await searchBox(page).fill(secondTerm)
+  await expect.poll(() => urlQuery(page)).toBe(secondTerm)
+  await onlyResult(page, second)
+
+  // Clearing the box lists every entry under a bare /search
+  await searchBox(page).fill('')
+  await expect.poll(() => page.url()).toBe(new URL('/search', page.url()).href)
+  await expect(page.getByText('No results found.')).toHaveCount(0)
+  await expect(page.locator('article').first()).toBeVisible()
+  await expect(searchBox(page)).toHaveValue('')
 })
