@@ -20,7 +20,7 @@ test.beforeAll(async ({ browser, playwright }) => {
   editor = await playwright.request.newContext({ baseURL })
   visitor = await playwright.request.newContext({ baseURL })
   // The page as the server renders it. With JavaScript on, the search box replaces the URL with
-  // a bare /search once it hydrates, dropping `?q=` and listing every entry (a known bug, out of
+  // a bare /search once it hydrates, dropping `?q=` and listing every entry (#24, out of
   // scope here). Without JavaScript, what the test sees is exactly what the query matched.
   visitorPage = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
 
