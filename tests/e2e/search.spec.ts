@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
 
-import { adminEmail, adminPassword, baseURL } from './env'
-import { paragraph } from './oauth-helpers'
+import { baseURL } from './env'
+import { paragraph, signInAsAdmin } from './helpers'
 
 /**
  * The search plugin (src/plugins/index.ts) indexes posts into the `search` collection, and the
@@ -21,16 +21,7 @@ test.beforeAll(async ({ browser, playwright }) => {
   visitor = await playwright.request.newContext({ baseURL })
   visitorPage = await (await browser.newContext()).newPage()
 
-  const login = await editor.post('/api/users/login', {
-    data: { email: adminEmail, password: adminPassword },
-  })
-  if (!login.ok()) {
-    // Running on a fresh database without app.spec.ts: onboard the admin first
-    const first = await editor.post('/api/users/first-register', {
-      data: { email: adminEmail, name: 'Playwright Admin', password: adminPassword },
-    })
-    expect(first.ok(), 'admin onboarding').toBeTruthy()
-  }
+  await signInAsAdmin(editor)
 })
 
 test.afterAll(async () => {

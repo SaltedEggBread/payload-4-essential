@@ -1,7 +1,8 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { adminEmail, adminPassword, baseURL } from './env'
-import { callMCP, paragraph, refusedPublishing, refusedWhere, toolText } from './oauth-helpers'
+import { baseURL } from './env'
+import { paragraph, signInAsAdmin } from './helpers'
+import { callMCP, refusedPublishing, refusedWhere, toolText } from './oauth-helpers'
 import { canScheduleJobs, refusedScheduled, runJobs, schedule } from './scheduled-publish'
 
 /**
@@ -26,16 +27,7 @@ test.beforeAll(async ({ playwright }) => {
   visitor = await playwright.request.newContext({ baseURL })
   editor = await playwright.request.newContext({ baseURL })
 
-  const login = await editor.post('/api/users/login', {
-    data: { email: adminEmail, password: adminPassword },
-  })
-  if (!login.ok()) {
-    // Running on a fresh database without app.spec.ts: onboard the admin first
-    const first = await editor.post('/api/users/first-register', {
-      data: { email: adminEmail, name: 'Playwright Admin', password: adminPassword },
-    })
-    expect(first.ok(), 'admin onboarding').toBeTruthy()
-  }
+  await signInAsAdmin(editor)
 
   // An admin's key, so access control allows everything and only the guard can refuse
   const me = await (await editor.get('/api/users/me')).json()

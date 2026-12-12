@@ -1,20 +1,13 @@
-import {
-  type APIRequestContext,
-  type Browser,
-  expect,
-  type Page,
-  type PlaywrightWorkerArgs,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test'
 
-import { adminEmail, adminPassword, baseURL } from './env'
+import { baseURL } from './env'
+import { paragraph, signInAsAdmin } from './helpers'
 import {
   CallbackServer,
   callMCP,
   callTool,
   createPKCE,
   mcpResource,
-  paragraph,
   parseChallenge,
   refusedPublishing,
   type TokenResponse,
@@ -47,21 +40,6 @@ let adminPage: Page
 let mariaId: number
 let clientId: string
 let tokens: TokenResponse
-
-async function signInAdmin(playwright: PlaywrightWorkerArgs['playwright']) {
-  const context = await playwright.request.newContext({ baseURL })
-  const login = await context.post('/api/users/login', {
-    data: { email: adminEmail, password: adminPassword },
-  })
-  if (!login.ok()) {
-    // Running on a fresh database without app.spec.ts: onboard the admin first
-    const first = await context.post('/api/users/first-register', {
-      data: { email: adminEmail, name: 'Playwright Admin', password: adminPassword },
-    })
-    expect(first.ok(), 'admin onboarding').toBeTruthy()
-  }
-  return context
-}
 
 async function ensureMaria() {
   const existing = await adminApi.get('/api/users', {
@@ -158,7 +136,8 @@ async function freshCode() {
 test.beforeAll(async ({ browser, playwright }) => {
   await callbackServer.start()
   api = await playwright.request.newContext({ baseURL })
-  adminApi = await signInAdmin(playwright)
+  adminApi = await playwright.request.newContext({ baseURL })
+  await signInAsAdmin(adminApi)
   mariaId = await ensureMaria()
   mariaPage = await newPage(browser)
   adminPage = await (
