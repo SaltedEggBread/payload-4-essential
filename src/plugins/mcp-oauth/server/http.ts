@@ -155,8 +155,12 @@ export const checkRateLimit = (
   return { allowed: true, retryAfterSeconds: 0 }
 }
 
-/** The caller's address as seen through Railway's proxy, or "unknown" */
+/**
+ * The caller's address as seen through Railway's proxy, or "unknown". Railway documents only
+ * `X-Real-IP` as the client's address, so it wins over `X-Forwarded-For`, which a caller may have
+ * made up. Without a proxy, as in development, Next.js fills in `X-Forwarded-For` itself.
+ */
 export const getClientIP = (headers: Headers): string => {
   const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return forwarded || headers.get('x-real-ip')?.trim() || 'unknown'
+  return headers.get('x-real-ip')?.trim() || forwarded || 'unknown'
 }

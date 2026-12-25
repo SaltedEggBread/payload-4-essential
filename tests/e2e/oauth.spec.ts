@@ -1,5 +1,8 @@
+import { randomBytes } from 'node:crypto'
+
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test'
 
+import { RATE_LIMITS } from '../../src/plugins/mcp-oauth/server/constants'
 import { baseURL } from './env'
 import { paragraph, signInAsAdmin } from './helpers'
 import {
@@ -251,6 +254,27 @@ test('an MCP client can register itself, within the rules', async () => {
   expect(wrongSecret.status()).toBe(401)
   expect((await wrongSecret.json()).error).toBe('invalid_client')
   expect(wrongSecret.headers()['www-authenticate']).toMatch(/^Basic /)
+})
+
+test('a made-up X-Forwarded-For does not get around the registration rate limit', async () => {
+  test.skip(
+    Boolean(process.env.PLAYWRIGHT_BASE_URL),
+    "a deployed app's proxy may replace these headers",
+  )
+  // A random documentation address (RFC 3849), so neither another test nor an earlier run shares it
+  const realIP = `2001:db8::${randomBytes(2).toString('hex')}:${randomBytes(2).toString('hex')}`
+  // Refused for its redirect URI, which counts towards the limit without creating a client
+  const register = (attempt: number) =>
+    api.post('/api/oauth/register', {
+      data: { redirect_uris: ['http://agent.example.com/callback'] },
+      headers: { 'X-Forwarded-For': `203.0.113.${attempt}`, 'X-Real-IP': realIP },
+    })
+
+  const { limit } = RATE_LIMITS.register
+  for (let attempt = 1; attempt <= limit; attempt += 1) {
+    expect((await register(attempt)).status(), `request ${attempt} of ${limit}`).toBe(400)
+  }
+  expect((await register(limit + 1)).status(), 'the request over the limit').toBe(429)
 })
 
 test('Maria signs in, allows the client, and the code is exchanged with PKCE', async () => {
