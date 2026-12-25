@@ -187,7 +187,7 @@ The Playwright suite:
 7. Submits a comment, approves it in the admin and verifies it appears
 8. Calls the MCP endpoint with an admin's API key and checks that the MCP config refuses every tool it turns off (deleting, writing to read-only collections and globals, the search index), and that agents can mark comments as spam but not approve them
 9. Checks every way an MCP tool could publish a post or page, or change a published one (create, duplicate, update by ID or query, restore version, scheduled publish), that updates by query are refused and that an agent's draft cannot be saved on a document with a scheduled publish (unless that publish failed for good), and that agents can still save drafts
-10. Signs an editor in to the MCP endpoint through OAuth the way ChatGPT does: discovery, client registration, login and consent in the browser, the PKCE code exchange, MCP calls with exactly that user's permissions and no publishing, token refresh, and revocation from the admin. Then the failure cases: a wrong PKCE verifier, a replayed code, an unregistered redirect URI, a token for another resource, a denied consent, a reused refresh token, and forged consent submissions
+10. Signs an editor in to the MCP endpoint through OAuth the way ChatGPT does: discovery, client registration, login and consent in the browser, the PKCE code exchange, MCP calls with exactly that user's permissions and no publishing, token refresh, and revocation from the admin. Then the failure cases: a wrong PKCE verifier, a replayed code, an unregistered redirect URI, a token for another resource, a denied consent, a reused refresh token, forged consent submissions, and a made-up `X-Forwarded-For` that tries to get around the registration rate limit
 11. Follows posts through the search index as an anonymous visitor on `/search` and the public `/api/search`: publishing makes a post findable by title and meta description, drafts stay out, a new draft keeps the published entry until it is published, unpublishing and deleting remove the entry, and each entry stores the post's slug, category titles and meta title (falling back to the post title). With JavaScript on, a `/search?q=` link keeps its query once the page hydrates, the search box shows it, and typing in the box updates the query and the results. Back from a changed query returns to the opened search (typing pauses add no history entries, clearing the box counts as a change), forward restores the changed query, and going back (even onto the same query) starts a new visit whose next change pushes again
 
 Make sure Docker is running, then:
@@ -216,6 +216,7 @@ PLAYWRIGHT_BASE_URL=https://<your-e2e-domain> corepack pnpm test:e2e
 - Set `PREVIEW_SECRET` to the deployed app's value, so the suite can open draft preview.
 - Steps 1 and 2 above are skipped; the deployed app runs its own migrations and uses its own bucket.
 - The scheduled publish tests are skipped: they queue jobs straight into the local e2e database, because REST cannot create jobs.
+- The OAuth rate limit test is skipped: the deployed app's proxy may replace the client address headers it sends.
 
 Where Playwright ships no Chromium build (macOS 13, for example), add `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. This works for local runs too.
 
